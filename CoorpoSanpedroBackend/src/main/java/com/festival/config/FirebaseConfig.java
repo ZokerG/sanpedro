@@ -8,44 +8,39 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.ClassPathResource;
 
-import java.io.FileInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 @Configuration
 public class FirebaseConfig {
 
     private static final Logger log = LoggerFactory.getLogger(FirebaseConfig.class);
 
-    @Value("${firebase.service-account.path:}")
-    private String serviceAccountPath;
+    @Value("${firebase.service-account.json:}")
+    private String serviceAccountJson;
 
     @PostConstruct
     public void initialize() {
-        if (serviceAccountPath == null || serviceAccountPath.isBlank()) {
-            log.warn("Firebase service account path not configured. Push notifications disabled.");
+        if (serviceAccountJson == null || serviceAccountJson.isBlank()) {
+            log.warn("Firebase Service Account no configurado. Notificaciones push deshabilitadas.");
             return;
         }
 
-        try (InputStream stream = openStream(serviceAccountPath)) {
+        if (!FirebaseApp.getApps().isEmpty()) {
+            return;
+        }
+
+        try (InputStream stream = new ByteArrayInputStream(serviceAccountJson.getBytes(StandardCharsets.UTF_8))) {
             FirebaseOptions options = FirebaseOptions.builder()
                     .setCredentials(GoogleCredentials.fromStream(stream))
                     .build();
-
             FirebaseApp.initializeApp(options);
-            log.info("Firebase initialized successfully");
+            log.info("Firebase inicializado correctamente.");
         } catch (IOException e) {
-            log.error("Failed to initialize Firebase: {}", e.getMessage());
+            log.error("Error inicializando Firebase: {}", e.getMessage(), e);
         }
-    }
-
-    private InputStream openStream(String path) throws IOException {
-        if (path.startsWith("classpath:")) {
-            String resourcePath = path.substring("classpath:".length());
-            return new ClassPathResource(resourcePath).getInputStream();
-        }
-        return new FileInputStream(path);
     }
 }

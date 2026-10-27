@@ -50,6 +50,8 @@ export const api = {
   post: (path: string, body: unknown) =>
     request(path, { method: "POST", body: JSON.stringify(body) }),
   get: (path: string) => request(path),
+  put: (path: string, body: unknown) =>
+    request(path, { method: "PUT", body: JSON.stringify(body) }),
   patch: (path: string, body: unknown) =>
     request(path, { method: "PATCH", body: JSON.stringify(body) }),
   del: (path: string) => request(path, { method: "DELETE" }),
@@ -65,6 +67,116 @@ export async function login(email: string, password: string) {
 // Dashboard
 export async function fetchDashboardOperativo() {
   return api.get("/dashboard/operativo");
+}
+
+// ─── Personal ───────────────────────────────────────────────────────────────
+
+export interface PersonalResponse {
+  id: number;
+  primerNombre: string;
+  segundoNombre: string | null;
+  primerApellido: string;
+  segundoApellido: string | null;
+  nombreCompleto: string;
+  tipoDocumento: string;
+  numeroDocumento: string;
+  email: string;
+  telefono: string;
+  fechaNacimiento: string;
+  direccion: string;
+  arl: string;
+  bancoId: number;
+  bancoNombre: string;
+  tipoCuentaBancariaId: number;
+  tipoCuentaBancariaNombre: string;
+  numeroCuenta: string;
+  tipoPersonal: string;
+  cargoId: number;
+  cargoNombre: string;
+  numeroCamiseta: number | null;
+  codigoQr: string | null;
+  activo: boolean;
+  documentosCompletos: boolean;
+  usuarioEmail: string | null;
+}
+
+export interface PersonalRequest {
+  primerNombre: string;
+  segundoNombre?: string;
+  primerApellido: string;
+  segundoApellido?: string;
+  tipoDocumento: string;
+  numeroDocumento: string;
+  email: string;
+  telefono: string;
+  fechaNacimiento: string;
+  direccion: string;
+  arl: string;
+  bancoId: number;
+  tipoCuentaBancariaId: number;
+  numeroCuenta: string;
+  tipoPersonal: string;
+  cargoId: number;
+  numeroCamiseta?: number;
+}
+
+export async function fetchPersonal(): Promise<PersonalResponse[]> {
+  return api.get("/personal");
+}
+
+export async function fetchPersonalById(id: number): Promise<PersonalResponse> {
+  return api.get(`/personal/${id}`);
+}
+
+export async function crearPersonal(data: PersonalRequest): Promise<PersonalResponse> {
+  return api.post("/personal", data);
+}
+
+export async function actualizarPersonal(id: number, data: PersonalRequest): Promise<PersonalResponse> {
+  return api.put(`/personal/${id}`, data);
+}
+
+export async function desactivarPersonal(id: number): Promise<void> {
+  return api.patch(`/personal/${id}/desactivar`, {});
+}
+
+// ─── Bancos ─────────────────────────────────────────────────────────────────
+
+export interface BancoDTO {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
+  activo: boolean;
+}
+
+export async function fetchBancos(): Promise<BancoDTO[]> {
+  return api.get("/bancos");
+}
+
+// ─── Tipos Cuenta ────────────────────────────────────────────────────────────
+
+export interface TipoCuentaDTO {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
+  activo: boolean;
+}
+
+export async function fetchTiposCuenta(): Promise<TipoCuentaDTO[]> {
+  return api.get("/tipos-cuenta-bancaria");
+}
+
+// ─── Roles ──────────────────────────────────────────────────────────────────
+
+export interface RolDTO {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
+  activo: boolean;
+}
+
+export async function fetchRoles(): Promise<RolDTO[]> {
+  return api.get("/roles");
 }
 
 // ─── Finanzas: Solicitudes de Compra ──────────────────────────────────────

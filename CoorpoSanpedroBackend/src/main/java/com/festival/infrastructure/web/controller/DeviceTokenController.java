@@ -20,11 +20,11 @@ public class DeviceTokenController {
 
     @Operation(summary = "Registrar token FCM del dispositivo")
     @PostMapping
-    public ResponseEntity<Void> registrar(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<Map<String, String>> registrar(@RequestBody Map<String, Object> body) {
         String usuarioId = body.get("usuarioId").toString();
         String fcmToken = body.get("fcmToken").toString();
         String plataforma = body.getOrDefault("plataforma", "ANDROID").toString();
         fcmService.registrarToken(Long.parseLong(usuarioId), fcmToken, plataforma);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(Map.of("status", "ok"));
     }
 }

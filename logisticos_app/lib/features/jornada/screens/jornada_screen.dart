@@ -19,6 +19,13 @@ class _JornadaScreenState extends State<JornadaScreen> {
   Map<String, dynamic>? _jornadaActiva;
   Timer? _gpsTimer;
   bool _loading = false;
+  bool _loadingInicial = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _cargarJornadaActiva());
+  }
 
   @override
   void dispose() {
@@ -30,9 +37,20 @@ class _JornadaScreenState extends State<JornadaScreen> {
     final app = AppState.of(context);
     try {
       final data = await app.jornadaService.obtenerJornadaActiva();
-      if (mounted) setState(() => _jornadaActiva = data);
+      if (mounted) {
+        setState(() {
+          _jornadaActiva = data;
+          _loadingInicial = false;
+        });
+        if (data['estado'] != 'FIN_JORNADA') {
+          _iniciarGps(data['id']);
+        }
+      }
     } catch (_) {
-      if (mounted) setState(() => _jornadaActiva = null);
+      if (mounted) setState(() {
+        _jornadaActiva = null;
+        _loadingInicial = false;
+      });
     }
   }
 
@@ -178,13 +196,28 @@ class _JornadaScreenState extends State<JornadaScreen> {
         backgroundColor: AppColors.primary,
         elevation: 0,
       ),
-      body: _jornadaActiva == null
-          ? _buildSinJornada(logistico)
-          : _buildJornadaActiva(logistico),
+      body: _loadingInicial
+          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+          : _jornadaActiva == null || _jornadaActiva!['estado'] == 'FIN_JORNADA'
+              ? _buildSinJornada(logistico)
+              : _buildJornadaActiva(logistico),
     );
   }
 
   Widget _buildSinJornada(Logistico? logistico) {
+    return RefreshIndicator(
+      onRefresh: _cargarJornadaActiva,
+      color: AppColors.primary,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverFillRemaining(child: _buildSinJornadaContent(logistico)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSinJornadaContent(Logistico? logistico) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -252,6 +285,7 @@ class _JornadaScreenState extends State<JornadaScreen> {
       ),
     );
   }
+
 
   Widget _buildJornadaActiva(Logistico? logistico) {
     final j = _jornadaActiva!;

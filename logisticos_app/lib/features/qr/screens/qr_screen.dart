@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../../../core/config/brand_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../state/app_state.dart';
 
@@ -191,35 +192,23 @@ class _QrCard extends StatelessWidget {
             ),
           ),
 
-          // Título estilo carnet: "65 Festival del Bambuco"
+          // Título del carnet
           Padding(
             padding: const EdgeInsets.only(top: 16, bottom: 4),
             child: Column(
               children: [
-                RichText(
+                Text(
+                  BrandConfig.carnetTitle,
                   textAlign: TextAlign.center,
-                  text: TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '65 ',
-                        style: GoogleFonts.pacifico(
-                          fontSize: 22,
-                          color: color,
-                        ),
-                      ),
-                      TextSpan(
-                        text: 'Festival del Bambuco',
-                        style: GoogleFonts.pacifico(
-                          fontSize: 14,
-                          color: const Color(0xFF1e293b),
-                        ),
-                      ),
-                    ],
+                  style: GoogleFonts.montserrat(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: color,
                   ),
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'CORPOSANPEDRO',
+                  BrandConfig.qrLabel,
                   style: GoogleFonts.inter(
                     fontSize: 9,
                     fontWeight: FontWeight.w600,
@@ -263,7 +252,7 @@ class _QrCard extends StatelessWidget {
                       dataModuleShape: QrDataModuleShape.square,
                       color: Colors.black87,
                     ),
-                    embeddedImage: const AssetImage('assets/images/logo_corposanpedro.png'),
+                    embeddedImage: const AssetImage('assets/images/logo.png'),
                     embeddedImageStyle: const QrEmbeddedImageStyle(
                       size: Size(22, 22),
                     ),

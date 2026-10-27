@@ -25,12 +25,11 @@ secrets/
 *.png
 *.jpg
 *.jpeg
-!frontend/public/**
+!corposanpedro-web/public/**
 !logisticos_app/assets/**
-!audit_app/assets/**
 
 # =============================================
-# Node / npm (raíz y frontend)
+# Node / npm
 # =============================================
 node_modules/
 package-lock.json
@@ -39,13 +38,13 @@ yarn-debug.log*
 yarn-error.log*
 
 # =============================================
-# Next.js (frontend/)
+# Next.js (corposanpedro-web/)
 # =============================================
-frontend/.next/
-frontend/out/
-frontend/node_modules/
-frontend/.env*.local
-frontend/tsconfig.tsbuildinfo
+corposanpedro-web/.next/
+corposanpedro-web/out/
+corposanpedro-web/.env*.local
+corposanpedro-web/tsconfig.tsbuildinfo
+corposanpedro-web/next-env.d.ts
 
 # =============================================
 # Spring Boot / Maven (CoorpoSanpedroBackend/)
@@ -56,7 +55,7 @@ CoorpoSanpedroBackend/compile_output.txt
 CoorpoSanpedroBackend/.env
 
 # =============================================
-# Flutter — logisticos_app y audit_app
+# Flutter — logisticos_app
 # =============================================
 **/build/
 **/.dart_tool/
@@ -105,3 +104,17 @@ CoorpoSanpedroBackend/.env
 .vscode/
 *.swp
 *.swo
+
+# =============================================
+# Firebase (configuración por entorno, no commitear)
+# =============================================
+**/GoogleService-Info*.plist
+**/google-services.json
+logisticos_app/lib/firebase_options.dart
+logisticos_app/firebase.json
+
+# =============================================
+# Grabaciones y videos
+# =============================================
+*.mp4
+*.mov

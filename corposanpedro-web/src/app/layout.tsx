@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { brand } from "@/config/brand";
 
 export const metadata: Metadata = {
-  title: "CorpoSanpedro - Dashboard",
-  description: "Plataforma de gestión operativa CorpoSanpedro",
+  title: brand.title,
+  description: brand.description,
 };
 
 export default function RootLayout({

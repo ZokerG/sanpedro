@@ -22,9 +22,8 @@ public class JornadaPersonal extends BaseEntity {
     @JoinColumn(name = "personal_id", nullable = false)
     private Personal personal;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "evento_id")
-    private Evento evento;
+    @Column(name = "evento_id")
+    private Long eventoId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "estado", nullable = false, length = 30)

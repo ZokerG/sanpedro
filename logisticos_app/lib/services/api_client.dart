@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class ApiClient {
-  static const String _baseUrl = 'http://192.168.1.13:8080/api';
+  static const String baseUrl = 'http://192.168.1.18:8080/api';
 
   final http.Client _client;
   String? _token;
@@ -16,6 +16,8 @@ class ApiClient {
 
   void clearToken() => _token = null;
 
+  String? get token => _token;
+
   Map<String, String> get _headers => {
     'Content-Type': 'application/json',
     if (_token != null) 'Authorization': 'Bearer $_token',
@@ -26,7 +28,7 @@ class ApiClient {
     Map<String, dynamic> body,
   ) async {
     final response = await _client.post(
-      Uri.parse('$_baseUrl$path'),
+      Uri.parse('$baseUrl$path'),
       headers: _headers,
       body: jsonEncode(body),
     );
@@ -35,7 +37,7 @@ class ApiClient {
 
   Future<dynamic> patch(String path, Map<String, dynamic> body) async {
     final response = await _client.patch(
-      Uri.parse('$_baseUrl$path'),
+      Uri.parse('$baseUrl$path'),
       headers: _headers,
       body: jsonEncode(body),
     );
@@ -45,7 +47,7 @@ class ApiClient {
 
   Future<dynamic> get(String path) async {
     final response = await _client.get(
-      Uri.parse('$_baseUrl$path'),
+      Uri.parse('$baseUrl$path'),
       headers: _headers,
     );
     return _handle(response);
@@ -56,7 +58,7 @@ class ApiClient {
     Map<String, String> fields,
     List<http.MultipartFile> files,
   ) async {
-    final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl$path'));
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'));
     if (_token != null) {
       request.headers['Authorization'] = 'Bearer $_token';
     }

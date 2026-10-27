@@ -4,13 +4,16 @@ import { useState, useEffect, useId } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { setToken } from "@/lib/api";
 import {
-  LogOut, Banknote, Menu, X, ChevronLeft, Activity, Newspaper,
+  LogOut, Banknote, Menu, X, ChevronLeft, Activity, Newspaper, Users, LayoutDashboard,
 } from "lucide-react";
+import { brand } from "@/config/brand";
 
 const navItems = [
-  { href: "/dashboard", label: "Operativo", icon: Activity, color: "#3B82F6" },
-  { href: "/dashboard/finanzas", label: "Finanzas", icon: Banknote, color: "#10B981" },
-  { href: "/dashboard/noticias", label: "Noticias", icon: Newspaper, color: "#F59E0B" },
+  { href: "/dashboard",           label: "Resumen",      icon: LayoutDashboard, color: "#C0392B" },
+  { href: "/dashboard/operativo", label: "Operativo",    icon: Activity,        color: "#3B82F6" },
+  { href: "/dashboard/trabajadores", label: "Trabajadores", icon: Users,        color: "#8B5CF6" },
+  { href: "/dashboard/finanzas",  label: "Finanzas",     icon: Banknote,        color: "#10B981" },
+  { href: "/dashboard/noticias",  label: "Noticias",     icon: Newspaper,       color: "#F59E0B" },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -87,11 +90,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                style={{ borderColor: "rgba(255,255,255,0.08)" }}>
             <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
                  style={{ background: "linear-gradient(135deg, var(--color-primary), #E74C3C)" }}>
-              <span className="text-white font-bold text-sm">CS</span>
+              <span className="text-white font-bold text-sm">{brand.initials}</span>
             </div>
             {!collapsed && (
               <div className="min-w-0">
-                <h1 className="font-bold text-white truncate">CorpoSanpedro</h1>
+                <h1 className="font-bold text-white truncate">{brand.name}</h1>
                 <p className="text-xs" style={{ color: "rgba(255,255,255,0.4)" }}>Panel de Gestión</p>
               </div>
             )}
@@ -169,10 +172,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                style={{ borderColor: "rgba(255,255,255,0.08)" }}>
             <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
                  style={{ background: "linear-gradient(135deg, var(--color-primary), #E74C3C)" }}>
-              <span className="text-white font-bold text-sm">CS</span>
+              <span className="text-white font-bold text-sm">{brand.initials}</span>
             </div>
             <div className="min-w-0">
-              <h1 className="font-bold text-white truncate">CorpoSanpedro</h1>
+              <h1 className="font-bold text-white truncate">{brand.name}</h1>
               <p className="text-xs" style={{ color: "rgba(255,255,255,0.4)" }}>Panel de Gestión</p>
             </div>
           </div>
@@ -232,9 +235,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg flex items-center justify-center"
                  style={{ background: "linear-gradient(135deg, var(--color-primary), #E74C3C)" }}>
-              <span className="text-white font-bold text-xs">CS</span>
+              <span className="text-white font-bold text-xs">{brand.initials}</span>
             </div>
-            <span className="text-white font-semibold text-sm">CorpoSanpedro</span>
+            <span className="text-white font-semibold text-sm">{brand.name}</span>
           </div>
           <button onClick={logout} className="p-2 rounded-lg hover:bg-white/10 transition-colors">
             <LogOut size={20} color="rgba(255,255,255,0.55)" />

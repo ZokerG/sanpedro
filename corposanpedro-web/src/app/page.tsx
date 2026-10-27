@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { login, setToken } from "@/lib/api";
 import { LogIn } from "lucide-react";
+import { brand } from "@/config/brand";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -35,10 +36,10 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <div className="w-20 h-20 mx-auto mb-4 rounded-2xl flex items-center justify-center"
                style={{ backgroundColor: "var(--color-primary)" }}>
-            <span className="text-white text-2xl font-bold">CS</span>
+            <span className="text-white text-2xl font-bold">{brand.initials}</span>
           </div>
           <h1 className="text-2xl font-bold" style={{ color: "var(--color-dark-brown)" }}>
-            CorpoSanpedro
+            {brand.name}
           </h1>
           <p className="mt-2 text-sm" style={{ color: "var(--color-gray)" }}>
             Panel de Gestión Operativa
@@ -68,7 +69,7 @@ export default function LoginPage() {
                 borderColor: "var(--color-beige)",
                 "--tw-ring-color": "var(--color-primary)",
               } as React.CSSProperties}
-              placeholder="admin@corposanpedro.com"
+              placeholder={brand.emailPlaceholder}
             />
           </div>
 

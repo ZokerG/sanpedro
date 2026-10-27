@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/corposanpedro_logo.dart';
+import '../../../core/widgets/brand_logo.dart';
 import '../../../core/widgets/decorative_strip.dart';
 import '../../../services/api_client.dart';
 import '../../../state/app_state.dart';
@@ -153,7 +153,7 @@ class _LoginScreenState extends State<LoginScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 52),
-        const Center(child: CorpoSanpedroLogo()),
+        const Center(child: BrandLogo()),
         const SizedBox(height: 52),
         _buildTextField(
           controller: _emailCtrl,
@@ -182,14 +182,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 24),
-        Center(
-          child: Image.asset(
-            'assets/images/festival_bambuco.png',
-            width: 160,
-            fit: BoxFit.contain,
-          ),
-        ),
         const SizedBox(height: 16),
       ],
     );
@@ -201,7 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 52),
-        const Center(child: CorpoSanpedroLogo()),
+        const Center(child: BrandLogo()),
         const SizedBox(height: 40),
         Center(
           child: Container(

@@ -19,6 +19,12 @@ class Logistico {
     this.tipoPersonal,
   });
 
+  bool get esAdmin =>
+      cargo == 'SUPER_ADMIN' ||
+      cargo == 'ADMIN_LOGISTICA' ||
+      cargo == 'ADMIN_PRENSA' ||
+      cargo == 'ADMIN_ADMINISTRATIVO';
+
   Logistico copyWith({String? fotoPerfil, String? tipoPersonal}) {
     return Logistico(
       id: id,

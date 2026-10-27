@@ -60,7 +60,7 @@ public class DataInitializer implements CommandLineRunner {
             Usuario initialAdmin = Usuario.builder()
                     .nombre("Administrador")
                     .apellido("Sistema")
-                    .email("admin@corposanpedro.com")
+                    .email("admin@mifestival.com")
                     .password(passwordEncoder.encode("admin1234"))
                     .rol(adminRol)
                     .activo(true)

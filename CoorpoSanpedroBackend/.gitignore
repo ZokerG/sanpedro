@@ -31,3 +31,13 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Firebase ###
+**/firebase-*.json
+**/*firebase-adminsdk*.json
+**/service-account*.json
+.secrets/
+
+### Environment ###
+.env
+.env.local

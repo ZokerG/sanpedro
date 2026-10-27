@@ -40,14 +40,34 @@ public class FcmService {
 
     private void enviarAToken(String fcmToken, String titulo, String cuerpo, Map<String, String> data) {
         try {
+            if (com.google.firebase.FirebaseApp.getApps().isEmpty()) {
+                log.warn("Firebase no inicializado, omitiendo envío de notificación push.");
+                return;
+            }
+
             Notification notification = Notification.builder()
                     .setTitle(titulo)
                     .setBody(cuerpo)
                     .build();
 
+            ApnsConfig apnsConfig = ApnsConfig.builder()
+                    .setAps(Aps.builder()
+                            .setSound("default")
+                            .setBadge(1)
+                            .build())
+                    .build();
+
+            AndroidConfig androidConfig = AndroidConfig.builder()
+                    .setNotification(AndroidNotification.builder()
+                            .setSound("default")
+                            .build())
+                    .build();
+
             Message.Builder builder = Message.builder()
                     .setToken(fcmToken)
-                    .setNotification(notification);
+                    .setNotification(notification)
+                    .setApnsConfig(apnsConfig)
+                    .setAndroidConfig(androidConfig);
 
             if (data != null && !data.isEmpty()) {
                 builder.putAllData(data);
@@ -69,6 +89,8 @@ public class FcmService {
                             log.info("Token FCM marcado como inactivo: {}", fcmToken.substring(0, 10) + "...");
                         });
             }
+        } catch (Exception e) {
+            log.error("Error inesperado enviando FCM: {}", e.getMessage());
         }
     }
 

@@ -3,14 +3,14 @@ version: '3.8'
 services:
   minio:
     image: minio/minio:latest
-    container_name: corposanpedro_minio
+    container_name: festival_minio
     ports:
       - "9000:9000"
       - "9001:9001"
     environment:
       # Credenciales maestras (Access Key y Secret Key)
-      MINIO_ROOT_USER: corpoadmin
-      MINIO_ROOT_PASSWORD: corpopassword
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: adminpassword
     # Montamos un volumen local para persistir los archivos y evitar que se pierdan
     volumes:
       - minio_data:/data

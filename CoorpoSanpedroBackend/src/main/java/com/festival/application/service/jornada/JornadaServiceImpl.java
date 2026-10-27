@@ -23,7 +23,6 @@ public class JornadaServiceImpl implements JornadaUseCase {
     private final JornadaPersonalRepository jornadaRepository;
     private final UbicacionPersonalRepository ubicacionRepository;
     private final PersonalRepository personalRepository;
-    private final EventoRepository eventoRepository;
 
     @Override
     @Transactional
@@ -40,11 +39,7 @@ public class JornadaServiceImpl implements JornadaUseCase {
         jornada.setEstado(EstadoJornada.ACTIVO);
         jornada.setFechaInicio(LocalDateTime.now());
 
-        if (dto.getEventoId() != null) {
-            Evento evento = eventoRepository.findById(dto.getEventoId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Evento no encontrado con ID: " + dto.getEventoId()));
-            jornada.setEvento(evento);
-        }
+        jornada.setEventoId(dto.getEventoId());
 
         jornada = jornadaRepository.save(jornada);
         log.info("Jornada iniciada para personal {} (ID: {})", personal.getNombreCompleto(), personalId);
@@ -189,9 +184,8 @@ public class JornadaServiceImpl implements JornadaUseCase {
                 .fechaFin(j.getFechaFin())
                 .build();
 
-        if (j.getEvento() != null) {
-            dto.setEventoId(j.getEvento().getId());
-            dto.setNombreEvento(j.getEvento().getNombre());
+        if (j.getEventoId() != null) {
+            dto.setEventoId(j.getEventoId());
         }
 
         if (ultimaUbicacion != null) {

@@ -28,6 +28,7 @@ export default function FinanzasPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [notaRechazo, setNotaRechazo] = useState("");
   const [showRechazar, setShowRechazar] = useState(false);
+  const [showAprobar, setShowAprobar] = useState(false);
   const [showTransferencia, setShowTransferencia] = useState(false);
   const [comprobanteFile, setComprobanteFile] = useState<File | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -60,11 +61,20 @@ export default function FinanzasPage() {
     loadData();
   }, [router, loadData]);
 
-  async function handleAprobar(id: number) {
+  async function handleAprobar() {
+    if (!selectedId) return;
     setActionLoading(true);
     try {
       const user = JSON.parse(localStorage.getItem("user") || "{}");
-      await aprobarSolicitud(id, user.id || 1);
+      await aprobarSolicitud(selectedId, user.id || 1);
+      if (comprobanteFile) {
+        const fd = new FormData();
+        fd.append("comprobante", comprobanteFile);
+        await registrarTransferencia(selectedId, fd);
+      }
+      setShowAprobar(false);
+      setComprobanteFile(null);
+      setSelectedId(null);
       await loadData();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Error al aprobar");
@@ -232,7 +242,7 @@ export default function FinanzasPage() {
                         <div className="flex items-center justify-center gap-1">
                           {s.estado === "PENDIENTE" && (
                             <>
-                              <button onClick={() => handleAprobar(s.id)}
+                              <button onClick={() => { setSelectedId(s.id); setShowAprobar(true); }}
                                       disabled={actionLoading}
                                       className="px-3 py-1 rounded-lg text-xs font-medium transition-colors"
                                       style={{ backgroundColor: "var(--color-green)", color: "#FFF" }}>
@@ -277,6 +287,69 @@ export default function FinanzasPage() {
             )}
           </div>
         </>
+      )}
+
+      {/* Modal: Aprobar */}
+      {showAprobar && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50"
+             onClick={() => { setShowAprobar(false); setComprobanteFile(null); }}>
+          <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-4"
+               onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-semibold text-base" style={{ color: "var(--color-dark-brown)" }}>
+              Aprobar solicitud
+            </h3>
+            <p className="text-xs mt-1 mb-4" style={{ color: "var(--color-gray)" }}>
+              Puedes adjuntar el comprobante de transferencia ahora o hacerlo después.
+            </p>
+
+            <label className="flex flex-col items-center gap-2 p-6 rounded-xl border-2 border-dashed cursor-pointer hover:bg-gray-50 transition-colors"
+                   style={{ borderColor: comprobanteFile ? "var(--color-green)" : "var(--color-beige)" }}>
+              <Upload size={24} style={{ color: comprobanteFile ? "var(--color-green)" : "var(--color-gray)" }} />
+              <span className="text-sm font-medium" style={{ color: comprobanteFile ? "var(--color-green)" : "var(--color-gray)" }}>
+                {comprobanteFile ? comprobanteFile.name : "Adjuntar comprobante (opcional)"}
+              </span>
+              {!comprobanteFile && (
+                <span className="text-xs" style={{ color: "var(--color-gray)" }}>
+                  imagen del recibo de transferencia
+                </span>
+              )}
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                className="hidden"
+                onChange={(e) => setComprobanteFile(e.target.files?.[0] || null)}
+              />
+            </label>
+
+            {comprobanteFile && (
+              <button
+                onClick={() => setComprobanteFile(null)}
+                className="mt-2 text-xs underline"
+                style={{ color: "var(--color-gray)" }}
+              >
+                Quitar archivo
+              </button>
+            )}
+
+            <div className="flex justify-end gap-2 mt-5">
+              <button
+                onClick={() => { setShowAprobar(false); setComprobanteFile(null); }}
+                className="px-4 py-2 rounded-lg text-sm"
+                style={{ color: "var(--color-gray)" }}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleAprobar}
+                disabled={actionLoading}
+                className="px-4 py-2 rounded-lg text-sm text-white font-medium"
+                style={{ backgroundColor: "var(--color-green)" }}
+              >
+                {actionLoading ? "Procesando..." : comprobanteFile ? "Aprobar y subir comprobante" : "Aprobar"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Modal: Rechazar */}

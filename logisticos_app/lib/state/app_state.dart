@@ -1,23 +1,16 @@
 import 'package:flutter/material.dart';
 import '../models/logistico.dart';
-import '../models/logistico.dart';
-import '../models/logistico.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../services/personal_service.dart';
-import '../services/evento_service.dart';
-import '../services/solicitud_service.dart';
-import '../services/cartera_service.dart';
-<<<<<<< HEAD
 import '../services/jornada_service.dart';
 import '../services/noticia_service.dart';
 import '../services/notification_service.dart';
-=======
 import '../services/documento_service.dart';
->>>>>>> 24326761a180bc1b71d6993af83ca38435037dae
+import '../services/gasto_service.dart';
 import '../features/auth/screens/login_screen.dart';
+import '../features/shell/main_shell.dart';
 
-/// Comparte servicios y estado de sesión en todo el árbol de widgets.
 class AppState extends InheritedNotifier<AppStateController> {
   const AppState({
     super.key,
@@ -38,16 +31,11 @@ class AppStateController extends ChangeNotifier {
 
   late final AuthService authService;
   late final PersonalService personalService;
-  late final EventoService eventoService;
-  late final SolicitudService solicitudService;
-  late final CarteraService carteraService;
-<<<<<<< HEAD
   late final JornadaService jornadaService;
   late final NoticiaService noticiaService;
   late final NotificationService notificationService;
-=======
   late final DocumentoService documentoService;
->>>>>>> 24326761a180bc1b71d6993af83ca38435037dae
+  late final GastoService gastoService;
 
   Logistico? _logistico;
   Logistico? get logistico => _logistico;
@@ -57,24 +45,27 @@ class AppStateController extends ChangeNotifier {
       navigatorKey = navigatorKey ?? GlobalKey<NavigatorState>() {
     authService = AuthService(_api);
     personalService = PersonalService(_api);
-    eventoService = EventoService(_api);
-    solicitudService = SolicitudService(_api);
-    carteraService = CarteraService(_api);
-<<<<<<< HEAD
     jornadaService = JornadaService(_api);
     noticiaService = NoticiaService(_api);
+    documentoService = DocumentoService(_api);
+    gastoService = GastoService(_api);
 
     notificationService = NotificationService(
+      navigatorKey: this.navigatorKey,
       onTokenReceived: (token, plataforma) {
         _registerFcmToken(token, plataforma);
       },
+      onNavigateToNoticias: _navigateToNoticias,
     );
-=======
-    documentoService = DocumentoService(_api);
->>>>>>> 24326761a180bc1b71d6993af83ca38435037dae
 
-    // Cuando el token expira, limpiar sesión y volver al login
     _api.onUnauthorized = _handleSessionExpired;
+  }
+
+  void _navigateToNoticias() {
+    navigatorKey.currentState?.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const MainShell(initialIndex: 4)),
+      (_) => false,
+    );
   }
 
   void _handleSessionExpired() {

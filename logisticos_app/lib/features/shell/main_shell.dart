@@ -4,9 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../home/screens/home_screen.dart';
 import '../jornada/screens/jornada_screen.dart';
 import '../qr/screens/qr_screen.dart';
-import '../events/screens/events_screen.dart';
-import '../payments/screens/payments_screen.dart';
-import '../solicitudes/screens/solicitudes_screen.dart';
+import '../gastos/screens/gastos_screen.dart';
 import '../noticias/screens/noticias_screen.dart';
 
 class MainShell extends StatefulWidget {
@@ -39,9 +37,7 @@ class MainShellState extends State<MainShell> {
     HomeScreen(),
     JornadaScreen(),
     QrScreen(),
-    EventsScreen(),
-    PaymentsScreen(),
-    SolicitudesScreen(),
+    GastosScreen(),
     NoticiasScreen(),
   ];
 
@@ -115,7 +111,6 @@ class _BottomNavBarState extends State<_BottomNavBar>
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              // 3 ítems izquierda | espacio QR | 2 ítems derecha
               Positioned.fill(
                 child: Row(
                   children: [
@@ -137,48 +132,28 @@ class _BottomNavBarState extends State<_BottomNavBar>
                         onTap: () => widget.onTap(1),
                       ),
                     ),
+                    const SizedBox(width: 72),
                     Expanded(
                       child: _NavItem(
-                        icon: Icons.calendar_month_outlined,
-                        iconActive: Icons.calendar_month,
-                        label: 'Mis eventos',
+                        icon: Icons.receipt_long_outlined,
+                        iconActive: Icons.receipt_long,
+                        label: 'Gastos',
                         isActive: widget.currentIndex == 3,
                         onTap: () => widget.onTap(3),
                       ),
                     ),
-                    // Espacio central para el botón QR
-                    const SizedBox(width: 72),
                     Expanded(
                       child: _NavItem(
                         icon: Icons.campaign_outlined,
                         iconActive: Icons.campaign,
                         label: 'Noticias',
-                        isActive: widget.currentIndex == 6,
-                        onTap: () => widget.onTap(6),
-                      ),
-                    ),
-                    Expanded(
-                      child: _NavItem(
-                        icon: Icons.account_balance_wallet_outlined,
-                        iconActive: Icons.account_balance_wallet,
-                        label: 'Mis pagos',
                         isActive: widget.currentIndex == 4,
                         onTap: () => widget.onTap(4),
-                      ),
-                    ),
-                    Expanded(
-                      child: _NavItem(
-                        icon: Icons.assignment_outlined,
-                        iconActive: Icons.assignment,
-                        label: 'Solicitudes',
-                        isActive: widget.currentIndex == 5,
-                        onTap: () => widget.onTap(5),
                       ),
                     ),
                   ],
                 ),
               ),
-              // Botón QR flotante centrado
               Positioned(
                 top: -22,
                 left: 0,

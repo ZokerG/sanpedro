@@ -16,8 +16,8 @@ public class SwaggerConfig {
     @Bean
     public OpenAPI customOpenAPI() {
         return new OpenAPI()
-                .info(new Info().title("CorpoSanpedro API")
-                                .description("API Backend para el Festival del Bambuco")
+                .info(new Info().title("Festival API")
+                                .description("API Backend para gestión del Festival")
                                 .version("1.0"))
                 .addSecurityItem(new SecurityRequirement().addList(SECURITY_SCHEME_NAME))
                 .components(new Components().addSecuritySchemes(SECURITY_SCHEME_NAME,

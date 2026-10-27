@@ -18,7 +18,7 @@ class _NoticiasScreenState extends State<NoticiasScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   Future<void> _load() async {
@@ -54,21 +54,32 @@ class _NoticiasScreenState extends State<NoticiasScreen> {
               elevation: 0,
               centerTitle: false,
             ),
-      body: _buildBody(),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        color: AppColors.primary,
+        child: _buildBody(),
+      ),
     );
   }
 
   Widget _buildBody() {
     if (_error != null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_error!, style: GoogleFonts.inter(color: AppColors.primary)),
-            const SizedBox(height: 12),
-            ElevatedButton(onPressed: _load, child: const Text('Reintentar')),
-          ],
-        ),
+      return CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverFillRemaining(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_error!, style: GoogleFonts.inter(color: AppColors.primary)),
+                  const SizedBox(height: 12),
+                  ElevatedButton(onPressed: _load, child: const Text('Reintentar')),
+                ],
+              ),
+            ),
+          ),
+        ],
       );
     }
 
@@ -79,32 +90,38 @@ class _NoticiasScreenState extends State<NoticiasScreen> {
     }
 
     if (_noticias!.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.campaign_outlined, size: 56, color: AppColors.beige),
-            const SizedBox(height: 12),
-            Text(
-              'No hay noticias',
-              style: GoogleFonts.inter(
-                fontSize: 15,
-                color: AppColors.grayBrown,
+      return CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverFillRemaining(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.campaign_outlined, size: 56, color: AppColors.beige),
+                  const SizedBox(height: 12),
+                  Text(
+                    'No hay noticias',
+                    style: GoogleFonts.inter(fontSize: 15, color: AppColors.grayBrown),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Baja para actualizar',
+                    style: GoogleFonts.inter(fontSize: 12, color: AppColors.beige),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: _load,
-      color: AppColors.primary,
-      child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        itemCount: _noticias!.length,
-        itemBuilder: (context, index) => _buildCard(_noticias![index]),
-      ),
+    return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      itemCount: _noticias!.length,
+      itemBuilder: (context, index) => _buildCard(_noticias![index]),
     );
   }
 
