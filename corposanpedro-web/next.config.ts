@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
-import path from "path";
 
 const nextConfig: NextConfig = {
-  // Raíz del monorepo (backend + web + app): Amplify construye desde aquí
-  outputFileTracingRoot: path.join(__dirname, ".."),
+  // La web no usa nada fuera de su carpeta. Debe ser esta misma carpeta: el adaptador de Amplify (OpenNext)
+  // busca el paquete en .next/standalone/.next; con otra raíz queda anidado y el despliegue falla.
+  outputFileTracingRoot: __dirname,
 };
 
 export default nextConfig;
