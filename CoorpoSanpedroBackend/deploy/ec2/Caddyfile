@@ -1,0 +1,9 @@
+# HTTPS automático (Let's Encrypt) para el API. El DNS de DOMINIO_API debe apuntar a la IP elástica de la EC2.
+{$DOMINIO_API} {
+	encode gzip
+	# Subidas de documentos y fotos (el backend acepta hasta 15 MB por petición)
+	request_body {
+		max_size 20MB
+	}
+	reverse_proxy backend:8080
+}

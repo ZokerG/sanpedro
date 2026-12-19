@@ -1,5 +1,6 @@
 # ---- Stage 1: Build ----
-FROM eclipse-temurin:17-jdk-jammy AS builder
+# El .jar no depende de la arquitectura: se compila en la nativa de quien construye (rápido) y solo el runtime va a la de destino
+FROM --platform=$BUILDPLATFORM eclipse-temurin:17-jdk-jammy AS builder
 
 WORKDIR /app
 
@@ -19,6 +20,11 @@ FROM eclipse-temurin:17-jre-jammy AS runtime
 
 WORKDIR /app
 
+# Hora de Colombia: los registros y las horas que no pasan por el reloj de la app salen en hora local
+ENV TZ=America/Bogota
+# Memoria de la JVM: ajustable desde el .env (p. ej. -Xmx768m en una instancia de 2 GB)
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=70 -Duser.timezone=America/Bogota"
+
 # Usuario no-root por seguridad
 RUN groupadd -r spring && useradd -r -g spring spring
 
@@ -31,4 +37,4 @@ USER spring
 
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

@@ -32,6 +32,7 @@ public class DataInitializer implements CommandLineRunner {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AdminInicial adminInicial;
     private final RolRepository rolRepository;
     private final PersonalRepository personalRepository;
     private final PlantaRepository plantaRepository;
@@ -86,19 +87,8 @@ public class DataInitializer implements CommandLineRunner {
         permitirDocumentosNuevos();
         permitirModulosNuevos();
 
-        // ─── Usuario administrador inicial ─────────────────────
-        if (usuarioRepository.count() == 0) {
-            Rol adminRol = rolRepository.findByNombre("SUPER_ADMIN").orElseThrow();
-            Usuario initialAdmin = Usuario.builder()
-                    .nombre("Administrador")
-                    .apellido("Sistema")
-                    .email("admin@mifestival.com")
-                    .password(passwordEncoder.encode("admin1234"))
-                    .rol(adminRol)
-                    .activo(true)
-                    .build();
-            usuarioRepository.save(initialAdmin);
-        }
+        // ─── Usuario administrador inicial (desde variables de entorno) ─────
+        adminInicial.crearSiNoHay();
     }
 
     /**

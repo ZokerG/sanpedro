@@ -5,3 +5,8 @@ target/
 .mvn/wrapper/maven-wrapper.jar
 **/.DS_Store
 compile_output.txt
+.env
+.env.*
+!.env.example
+.secrets/
+deploy/

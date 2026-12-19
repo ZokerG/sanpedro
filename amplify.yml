@@ -1,0 +1,21 @@
+# Amplify Hosting: solo la web (Next.js con SSR). El backend va en EC2 y la app Flutter aparte.
+version: 1
+applications:
+  - appRoot: corposanpedro-web
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm ci
+        build:
+          commands:
+            # NEXT_PUBLIC_API_URL se configura en Amplify → Environment variables y queda fijo en el build
+            - npm run build
+      artifacts:
+        baseDirectory: .next
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*
+          - .next/cache/**/*

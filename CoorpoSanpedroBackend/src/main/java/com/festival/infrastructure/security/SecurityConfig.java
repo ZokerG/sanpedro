@@ -32,6 +32,10 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthFilter;
     private final UserDetailsService userDetailsService;
 
+    /** Dominios de la web que pueden llamar al backend, separados por coma (p. ej. el de Amplify). */
+    @org.springframework.beans.factory.annotation.Value("${app.cors.origenes:}")
+    private String origenesCors;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -112,11 +116,16 @@ public class SecurityConfig {
         return http.build();
     }
 
+    static List<String> origenes(String valor) {
+        List<String> l = valor == null ? List.of() : java.util.Arrays.stream(valor.split(","))
+                .map(String::trim).filter(x -> !x.isEmpty()).toList();
+        return l.isEmpty() ? List.of("http://localhost:*") : l;
+    }
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(
-                List.of("http://localhost:*", "https://robust-dream-production-2180.up.railway.app"));
+        configuration.setAllowedOriginPatterns(origenes(origenesCors));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         configuration.setAllowCredentials(true);
