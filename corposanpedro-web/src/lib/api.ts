@@ -128,8 +128,8 @@ export const api = {
 };
 
 // Auth
-export async function login(email: string, password: string) {
-  const data = await api.post("/auth/login", { correo: email, contrasena: password });
+export async function login(email: string, password: string, captcha?: string | null) {
+  const data = await api.post("/auth/login", { correo: email, contrasena: password, captcha: captcha || null });
   if (data.token) setToken(data.token);
   return data;
 }

@@ -10,5 +10,8 @@ public record AuthRequestDTO(
         String correo,
         
         @NotBlank(message = "La contraseña es obligatoria")
-        String contrasena
+        String contrasena,
+
+        // Token de Cloudflare Turnstile (solo se exige si el backend tiene TURNSTILE_SECRET)
+        String captcha
 ) {}
