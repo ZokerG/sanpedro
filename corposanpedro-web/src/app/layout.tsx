@@ -4,6 +4,10 @@ import { brand } from "@/config/brand";
 import { MarcaProvider } from "./MarcaProvider";
 import { SCRIPT_MARCA_TEMPRANA } from "@/lib/marca";
 
+// Amplify sirve las páginas estáticas como HTML aunque Next pida el formato de navegación (RSC),
+// y eso obliga a recargar toda la página en cada cambio de sección. Renderizadas en el servidor, sí responde bien.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: brand.title,
   description: brand.description,
