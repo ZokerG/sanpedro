@@ -27,7 +27,7 @@ public class AuthController {
     /** Login del panel web: límite de intentos → captcha (Turnstile) → contraseña. La app usa /app/login. */
     @PostMapping("/login")
     public ResponseEntity<AuthResponseDTO> login(@Valid @RequestBody AuthRequestDTO request, HttpServletRequest http) {
-        String ip = ipCliente(http);
+        String ip = com.festival.infrastructure.security.IpCliente.de(http);
         limite.verificar(request.correo(), ip);
         if (!captcha.valido(request.captcha())) {
             limite.fallo(request.correo(), ip);
@@ -43,12 +43,6 @@ public class AuthController {
         }
     }
 
-    /** En producción Caddy pone la IP real del cliente en X-Forwarded-For (descarta la que envíe el cliente). */
-    static String ipCliente(HttpServletRequest http) {
-        String reenviada = http.getHeader("X-Forwarded-For");
-        if (reenviada != null && !reenviada.isBlank()) return reenviada.split(",")[0].trim();
-        return http.getRemoteAddr();
-    }
 
     @PostMapping("/renovar")
     public ResponseEntity<AuthResponseDTO> renovar(@org.springframework.security.core.annotation.AuthenticationPrincipal

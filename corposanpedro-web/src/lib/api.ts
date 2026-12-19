@@ -127,6 +127,19 @@ export const api = {
   del: (path: string) => request(path, { method: "DELETE" }),
 };
 
+// ─── Contadores de la barra lateral ─────────────────────────────────────────
+// La barra lateral no recarga en cada navegación: las acciones que cambian un contador lo avisan.
+export type ContadorPanel = "compras" | "correos";
+export const EVENTO_CONTADORES = "panel:contadores";
+export function avisarContador(contador: ContadorPanel) {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENTO_CONTADORES, { detail: contador }));
+}
+async function yAvisar<T>(contador: ContadorPanel, peticion: Promise<T>): Promise<T> {
+  const r = await peticion;
+  avisarContador(contador);
+  return r;
+}
+
 // Auth
 export async function login(email: string, password: string, captcha?: string | null) {
   const data = await api.post("/auth/login", { correo: email, contrasena: password, captcha: captcha || null });
@@ -887,15 +900,15 @@ export async function fetchCompraDetalle(id: number): Promise<CompraDetalleDTO> 
 }
 
 export async function registrarCompra(datos: CompraRequest, soportes: File[]): Promise<CompraDTO> {
-  return requestMultipart("/finanzas/compras", "POST", formConDatos(datos, { soportes }));
+  return yAvisar("compras", requestMultipart("/finanzas/compras", "POST", formConDatos(datos, { soportes })));
 }
 
 export async function editarCompra(id: number, datos: CompraRequest): Promise<CompraDTO> {
-  return api.put(`/finanzas/compras/${id}`, datos);
+  return yAvisar("compras", api.put(`/finanzas/compras/${id}`, datos));
 }
 
 export async function reenviarCompra(id: number, datos: CompraRequest): Promise<CompraDTO> {
-  return api.put(`/finanzas/compras/${id}/reenviar`, datos);
+  return yAvisar("compras", api.put(`/finanzas/compras/${id}/reenviar`, datos));
 }
 
 export async function agregarSoportesCompra(id: number, soportes: File[]): Promise<CompraDTO> {
@@ -905,15 +918,15 @@ export async function agregarSoportesCompra(id: number, soportes: File[]): Promi
 }
 
 export async function aprobarCompra(id: number): Promise<CompraDTO> {
-  return api.post(`/finanzas/compras/${id}/aprobar`, {});
+  return yAvisar("compras", api.post(`/finanzas/compras/${id}/aprobar`, {}));
 }
 
 export async function rechazarCompra(id: number, motivo: string): Promise<CompraDTO> {
-  return api.post(`/finanzas/compras/${id}/rechazar`, { motivo });
+  return yAvisar("compras", api.post(`/finanzas/compras/${id}/rechazar`, { motivo }));
 }
 
 export async function anularCompra(id: number, motivo: string): Promise<CompraDTO> {
-  return api.post(`/finanzas/compras/${id}/anular`, { motivo });
+  return yAvisar("compras", api.post(`/finanzas/compras/${id}/anular`, { motivo }));
 }
 
 export async function registrarPagoCompra(id: number, datos: PagoRequest, comprobante: File | null): Promise<CompraDTO> {
@@ -1336,7 +1349,7 @@ export async function desconectarCorreo(): Promise<void> {
 }
 
 export async function revisarCorreo(): Promise<{ revisados: number; alertas: number }> {
-  return api.post("/correo/revisar", {});
+  return yAvisar("correos", api.post("/correo/revisar", {}));
 }
 
 export async function fetchAlertasCorreo(estado?: EstadoAlertaCorreo | null): Promise<AlertaCorreoDTO[]> {
@@ -1348,15 +1361,15 @@ export async function fetchResumenAlertas(): Promise<{ nuevas: number }> {
 }
 
 export async function descartarAlerta(id: number, motivo?: string): Promise<AlertaCorreoDTO> {
-  return api.post(`/correo/alertas/${id}/descartar`, { motivo: motivo || null });
+  return yAvisar("correos", api.post(`/correo/alertas/${id}/descartar`, { motivo: motivo || null }));
 }
 
 export async function marcarAlertaAtendida(id: number): Promise<AlertaCorreoDTO> {
-  return api.post(`/correo/alertas/${id}/atendida`, {});
+  return yAvisar("correos", api.post(`/correo/alertas/${id}/atendida`, {}));
 }
 
 export async function convertirAlerta(id: number, data: ContratoRequest): Promise<AlertaCorreoDTO> {
-  return api.post(`/correo/alertas/${id}/convertir`, data);
+  return yAvisar("correos", api.post(`/correo/alertas/${id}/convertir`, data));
 }
 
 // ─── Configuración: empresa, marca y cargos ─────────────────────────────────

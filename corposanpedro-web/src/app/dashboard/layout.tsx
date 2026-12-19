@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useId } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { setToken, esSuperAdmin, fetchComprasPorAprobar, fetchResumenAlertas, fetchPermisosCuenta, type ModuloPanel } from "@/lib/api";
+import { setToken, esSuperAdmin, fetchComprasPorAprobar, fetchResumenAlertas, fetchPermisosCuenta, EVENTO_CONTADORES, type ModuloPanel } from "@/lib/api";
 import { PermisosContexto, SIN_PERMISOS, permisosDesde, moduloDeRuta, type Permisos } from "./PermisosProvider";
 import {
   LogOut, Banknote, WalletCards, Menu, X, ChevronLeft, Users, LayoutDashboard, Factory, ClipboardCheck, FileSignature, Settings, CalendarRange,
@@ -38,10 +38,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [permisos, setPermisos] = useState<Permisos>(SIN_PERMISOS);
   const visibles = navItems.filter((i) => i.modulo === null || permisos.tiene(i.modulo));
 
+  // Permisos: al entrar, al volver a la pestaña tras un rato y cada 5 min (no en cada navegación)
   useEffect(() => {
-    if (!localStorage.getItem("token")) return;
-    fetchPermisosCuenta().then((p) => setPermisos(permisosDesde(p))).catch(() => {});
-  }, [pathname]);
+    let ultima = 0;
+    const cargar = () => {
+      if (!localStorage.getItem("token")) return;
+      ultima = Date.now();
+      fetchPermisosCuenta().then((p) => setPermisos(permisosDesde(p))).catch(() => {});
+    };
+    const alVolver = () => { if (document.visibilityState === "visible" && Date.now() - ultima > 60_000) cargar(); };
+    cargar();
+    const i = setInterval(cargar, 5 * 60_000);
+    document.addEventListener("visibilitychange", alVolver);
+    return () => { clearInterval(i); document.removeEventListener("visibilitychange", alVolver); };
+  }, []);
 
   // Entrar por URL a un módulo que no tiene: vuelve a Resumen
   useEffect(() => {
@@ -50,23 +60,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (m && !permisos.tiene(m)) router.replace("/dashboard");
   }, [permisos, pathname, router]);
 
+  // Compras por aprobar: solo el super administrador. Al entrar, cada minuto y cuando una acción lo avisa
   useEffect(() => {
     if (!esSuperAdmin()) return;
     const cargar = () => fetchComprasPorAprobar().then((l) => setPorAprobar(l.length)).catch(() => {});
+    const alAviso = (e: Event) => { if ((e as CustomEvent).detail === "compras") cargar(); };
     const t = setTimeout(cargar, 500);
     const i = setInterval(cargar, 60_000);
-    return () => { clearTimeout(t); clearInterval(i); };
-  }, [pathname]);
+    window.addEventListener(EVENTO_CONTADORES, alAviso);
+    return () => { clearTimeout(t); clearInterval(i); window.removeEventListener(EVENTO_CONTADORES, alAviso); };
+  }, []);
 
   // Correos de clientes por atender (alertas del buzón de la empresa)
   const veContratos = permisos.tiene("CONTRATOS");
   useEffect(() => {
     if (!veContratos) return;
     const cargar = () => fetchResumenAlertas().then((r) => setCorreosNuevos(r.nuevas)).catch(() => {});
+    const alAviso = (e: Event) => { if ((e as CustomEvent).detail === "correos") cargar(); };
     const t = setTimeout(cargar, 700);
     const i = setInterval(cargar, 120_000);
-    return () => { clearTimeout(t); clearInterval(i); };
-  }, [pathname, veContratos]);
+    window.addEventListener(EVENTO_CONTADORES, alAviso);
+    return () => { clearTimeout(t); clearInterval(i); window.removeEventListener(EVENTO_CONTADORES, alAviso); };
+  }, [veContratos]);
 
   useEffect(() => {
     const stored = localStorage.getItem("token");
