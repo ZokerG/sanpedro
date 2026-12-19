@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
-import '../models/logistico.dart';
+import '../models/encargada.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
-import '../services/personal_service.dart';
-import '../services/jornada_service.dart';
-import '../services/noticia_service.dart';
+import '../services/asistencia_service.dart';
+import '../services/biometria_service.dart';
+import '../services/cola_marcaciones.dart';
 import '../services/notification_service.dart';
-import '../services/documento_service.dart';
-import '../services/gasto_service.dart';
 import '../features/auth/screens/login_screen.dart';
-import '../features/shell/main_shell.dart';
+import '../features/plantas/mis_plantas_screen.dart';
+import '../services/ubicacion_service.dart';
 
 class AppState extends InheritedNotifier<AppStateController> {
   const AppState({
@@ -30,81 +29,70 @@ class AppStateController extends ChangeNotifier {
   final GlobalKey<NavigatorState> navigatorKey;
 
   late final AuthService authService;
-  late final PersonalService personalService;
-  late final JornadaService jornadaService;
-  late final NoticiaService noticiaService;
+  late final AsistenciaService asistenciaService;
+  late final BiometriaService biometriaService;
+  late final ColaMarcaciones cola;
   late final NotificationService notificationService;
-  late final DocumentoService documentoService;
-  late final GastoService gastoService;
 
-  Logistico? _logistico;
-  Logistico? get logistico => _logistico;
+  /// GPS del celular. Se puede reemplazar en las pruebas.
+  UbicacionService ubicacionService = UbicacionService();
+
+  Encargada? _encargada;
+  Encargada? get encargada => _encargada;
 
   AppStateController({GlobalKey<NavigatorState>? navigatorKey})
-    : _api = ApiClient(),
-      navigatorKey = navigatorKey ?? GlobalKey<NavigatorState>() {
+      : _api = ApiClient(),
+        navigatorKey = navigatorKey ?? GlobalKey<NavigatorState>() {
     authService = AuthService(_api);
-    personalService = PersonalService(_api);
-    jornadaService = JornadaService(_api);
-    noticiaService = NoticiaService(_api);
-    documentoService = DocumentoService(_api);
-    gastoService = GastoService(_api);
+    asistenciaService = AsistenciaService(_api);
+    biometriaService = BiometriaService(_api);
+    cola = ColaMarcaciones(asistenciaService);
 
     notificationService = NotificationService(
       navigatorKey: this.navigatorKey,
-      onTokenReceived: (token, plataforma) {
-        _registerFcmToken(token, plataforma);
-      },
-      onNavigateToNoticias: _navigateToNoticias,
+      onTokenReceived: _registrarTokenFcm,
+      onNavigateToNoticias: _irAPlantas,
     );
 
-    _api.onUnauthorized = _handleSessionExpired;
+    _api.onUnauthorized = _sesionExpirada;
   }
 
-  void _navigateToNoticias() {
+  /// Sesión iniciada (login o restaurada): arranca la cola de envíos pendientes.
+  void iniciarSesion(Encargada encargada) {
+    _encargada = encargada;
+    cola.iniciar();
+    notificationService.init();
+    notifyListeners();
+  }
+
+  Future<void> cerrarSesion() async {
+    cola.detener();
+    await authService.logout();
+    _encargada = null;
+    notifyListeners();
+  }
+
+  void _irAPlantas() {
     navigatorKey.currentState?.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainShell(initialIndex: 4)),
+      MaterialPageRoute(builder: (_) => const MisPlantasScreen()),
       (_) => false,
     );
   }
 
-  void _handleSessionExpired() {
-    authService.logout();
-    _logistico = null;
-    notifyListeners();
+  void _sesionExpirada() {
+    cerrarSesion();
     navigatorKey.currentState?.pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
       (_) => false,
     );
   }
 
-  void setLogistico(Logistico logistico) {
-    _logistico = logistico;
-    notifyListeners();
-  }
-
-  void updateFotoPerfil(String fotoPerfil) {
-    if (_logistico == null) return;
-    _logistico = _logistico!.copyWith(fotoPerfil: fotoPerfil);
-    notifyListeners();
-  }
-
-  void clearSession() {
-    _logistico = null;
-    notifyListeners();
-  }
-
-  void _registerFcmToken(String fcmToken, String plataforma) async {
-    if (_logistico == null) return;
+  Future<void> _registrarTokenFcm(String fcmToken, String plataforma) async {
+    if (_encargada == null) return;
     try {
-      await _api.post('/device-tokens', {
-        'usuarioId': _logistico!.id,
-        'fcmToken': fcmToken,
-        'plataforma': plataforma,
-      });
-      debugPrint('FCM token registered successfully');
+      await _api.post('/device-tokens', {'fcmToken': fcmToken, 'plataforma': plataforma});
     } catch (e) {
-      debugPrint('FCM token registration error: $e');
+      debugPrint('Registro de token FCM: $e');
     }
   }
 }

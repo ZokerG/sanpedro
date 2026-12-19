@@ -5,7 +5,7 @@ import '../../../core/widgets/brand_logo.dart';
 import '../../../core/widgets/decorative_strip.dart';
 import '../../../services/api_client.dart';
 import '../../../state/app_state.dart';
-import '../../shell/main_shell.dart';
+import '../../plantas/mis_plantas_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -16,35 +16,24 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _emailCtrl = TextEditingController();
-  final _docCtrl = TextEditingController();
-  final _otpCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
 
   bool _loading = false;
   String? _error;
-
-  // Paso 1 completado → mostrar pantalla OTP
-  bool _otpSent = false;
-  String _emailMasked = '';
-  String _emailUsed = '';
-
-  bool _obscureDoc = true;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
     _emailCtrl.dispose();
-    _docCtrl.dispose();
-    _otpCtrl.dispose();
+    _passwordCtrl.dispose();
     super.dispose();
   }
 
-  // ── Paso 1: solicitar OTP ────────────────────────────────────────────────
-  Future<void> _requestOtp() async {
+  Future<void> _login() async {
     final email = _emailCtrl.text.trim();
-    final doc = _docCtrl.text.trim();
-    if (email.isEmpty || doc.isEmpty) {
-      setState(
-        () => _error = 'Por favor ingresa tu correo y número de documento',
-      );
+    final password = _passwordCtrl.text;
+    if (email.isEmpty || password.isEmpty) {
+      setState(() => _error = 'Por favor ingresa tu correo y contraseña');
       return;
     }
     setState(() {
@@ -52,23 +41,18 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      final result = await AppState.of(
-        context,
-      ).authService.appLogin(email, doc);
+      final state = AppState.of(context);
+      final encargada = await state.authService.login(email, password);
+      state.iniciarSesion(encargada);
       if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _otpSent = true;
-        _emailMasked = result.emailMasked;
-        _emailUsed = email;
-      });
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const MisPlantasScreen()));
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = e.isUnauthorized || e.statusCode == 400
-            ? 'Correo o número de documento incorrectos'
-            : e.message;
+        _error = e.message;
       });
     } catch (_) {
       if (!mounted) return;
@@ -79,41 +63,26 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // ── Paso 2: verificar OTP ────────────────────────────────────────────────
-  Future<void> _verifyOtp() async {
-    final otp = _otpCtrl.text.trim();
-    if (otp.length != 6) {
-      setState(() => _error = 'El código debe tener 6 dígitos');
-      return;
-    }
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final state = AppState.of(context);
-      final logistico = await state.authService.verifyOtp(_emailUsed, otp);
-      state.setLogistico(logistico);
-      state.notificationService.init();
-      if (!mounted) return;
-      Navigator.of(
-        context,
-      ).pushReplacement(MaterialPageRoute(builder: (_) => const MainShell()));
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = e.statusCode == 400 || e.isUnauthorized
-            ? 'Código inválido o expirado'
-            : e.message;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = 'No se pudo verificar el código. Intenta de nuevo.';
-      });
-    }
+  void _showForgotPassword() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          '¿Olvidaste tu contraseña?',
+          style: GoogleFonts.montserrat(fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          'Comunícate con el administrador para que te asigne una nueva contraseña.',
+          style: GoogleFonts.inter(fontSize: 14),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Entendido'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -134,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   SafeArea(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 28),
-                      child: _otpSent ? _buildOtpStep() : _buildLoginStep(),
+                      child: _buildLoginForm(),
                     ),
                   ),
                 ],
@@ -147,8 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // ── Pantalla paso 1 ──────────────────────────────────────────────────────
-  Widget _buildLoginStep() {
+  Widget _buildLoginForm() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -157,19 +125,19 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 52),
         _buildTextField(
           controller: _emailCtrl,
-          hint: 'Correo de contacto',
+          hint: 'Correo',
           icon: Icons.email_outlined,
           keyboardType: TextInputType.emailAddress,
         ),
         const SizedBox(height: 14),
-        _buildDocField(),
+        _buildPasswordField(),
         const SizedBox(height: 28),
         if (_error != null) _buildError(),
-        _buildButton(label: 'Continuar', onTap: _requestOtp),
+        _buildButton(label: 'Iniciar sesión', onTap: _login),
         const SizedBox(height: 18),
         Center(
           child: GestureDetector(
-            onTap: () {},
+            onTap: _showForgotPassword,
             child: Text(
               '¿Olvidaste tu contraseña?',
               style: GoogleFonts.inter(
@@ -183,85 +151,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         const SizedBox(height: 16),
-      ],
-    );
-  }
-
-  // ── Pantalla paso 2 (OTP) ────────────────────────────────────────────────
-  Widget _buildOtpStep() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 52),
-        const Center(child: BrandLogo()),
-        const SizedBox(height: 40),
-        Center(
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.08),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.mark_email_read_outlined,
-              color: AppColors.primary,
-              size: 40,
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Text(
-          'Revisa tu correo',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.montserrat(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: AppColors.darkBrown,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Enviamos un código de 6 dígitos a\n$_emailMasked',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
-            fontSize: 13,
-            color: AppColors.grayBrown,
-            height: 1.5,
-          ),
-        ),
-        const SizedBox(height: 36),
-        _buildTextField(
-          controller: _otpCtrl,
-          hint: 'Código de verificación',
-          icon: Icons.lock_outline,
-          keyboardType: TextInputType.number,
-          maxLength: 6,
-          textAlign: TextAlign.center,
-          fontSize: 22,
-          letterSpacing: 8,
-        ),
-        const SizedBox(height: 28),
-        if (_error != null) _buildError(),
-        _buildButton(label: 'Verificar', onTap: _verifyOtp),
-        const SizedBox(height: 16),
-        Center(
-          child: GestureDetector(
-            onTap: () => setState(() {
-              _otpSent = false;
-              _otpCtrl.clear();
-              _error = null;
-            }),
-            child: Text(
-              '← Volver',
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                color: AppColors.grayBrown,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 40),
       ],
     );
   }
@@ -339,32 +228,32 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildDocField() {
+  Widget _buildPasswordField() {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.beige,
         borderRadius: BorderRadius.circular(14),
       ),
       child: TextField(
-        controller: _docCtrl,
-        obscureText: _obscureDoc,
-        keyboardType: TextInputType.number,
+        controller: _passwordCtrl,
+        obscureText: _obscurePassword,
+        autofillHints: const [AutofillHints.password],
         style: GoogleFonts.inter(fontSize: 15, color: AppColors.darkBrown),
         decoration: InputDecoration(
-          hintText: 'Número de documento',
+          hintText: 'Contraseña',
           hintStyle: GoogleFonts.inter(
             color: AppColors.grayBrown,
             fontSize: 15,
           ),
           prefixIcon: const Icon(
-            Icons.badge_outlined,
+            Icons.lock_outline,
             color: AppColors.grayBrown,
             size: 20,
           ),
           suffixIcon: GestureDetector(
-            onTap: () => setState(() => _obscureDoc = !_obscureDoc),
+            onTap: () => setState(() => _obscurePassword = !_obscurePassword),
             child: Icon(
-              _obscureDoc
+              _obscurePassword
                   ? Icons.visibility_outlined
                   : Icons.visibility_off_outlined,
               color: AppColors.grayBrown,

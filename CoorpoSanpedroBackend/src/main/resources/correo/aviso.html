@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>{{asunto}}</title>
+<style>
+  @media (max-width: 620px) {
+    .contenedor { width: 100% !important; }
+    .px { padding-left: 22px !important; padding-right: 22px !important; }
+    .col { display: block !important; width: 100% !important; text-align: left !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:#F4F1EC;-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F4F1EC;font-size:1px;line-height:1px;">{{preencabezado}}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F4F1EC;">
+<tr><td align="center" style="padding:28px 12px;">
+  <table role="presentation" class="contenedor" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background-color:#FFFFFF;border-radius:14px;overflow:hidden;border:1px solid #E6DFD5;">
+    <tr><td style="height:5px;line-height:5px;font-size:5px;background-color:{{color}};">&nbsp;</td></tr>
+
+    <!-- Encabezado: logo y empresa -->
+    <tr><td class="px" style="padding:26px 36px 18px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td class="col" valign="middle" style="width:50%;">{{logo}}</td>
+          <td class="col" valign="middle" align="right" style="width:50%;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#8B7B6B;padding-top:4px;">
+            <strong style="color:#2D1B0E;font-size:13px;">{{empresa}}</strong><br>NIT {{nit}}
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+
+    <!-- Saludo -->
+    <tr><td class="px" style="padding:6px 36px 0;font-family:Helvetica,Arial,sans-serif;">
+      <p style="margin:0 0 6px;font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:{{color}};">{{etiqueta}}</p>
+      <h1 style="margin:0 0 12px;font-size:24px;line-height:30px;color:#2D1B0E;font-weight:bold;">Hola, {{nombre}}</h1>
+      <p style="margin:0;font-size:15px;line-height:23px;color:#5C4A3A;">{{introduccion}}</p>
+    </td></tr>
+
+    <!-- Contenido -->
+    <tr><td class="px" style="padding:20px 36px 4px;">
+      {{contenido}}
+    </td></tr>
+
+    <!-- Dudas -->
+    <tr><td class="px" style="padding:20px 36px 28px;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:21px;color:#5C4A3A;">
+      ¿Tienes dudas? {{contacto}}
+      <p style="margin:16px 0 0;color:#2D1B0E;">Un saludo,<br><strong>{{firma}}</strong></p>
+    </td></tr>
+
+    <!-- Pie -->
+    <tr><td class="px" style="padding:18px 36px 22px;background-color:#FAF8F5;border-top:1px solid #EFE9E1;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:17px;color:#9A8B7C;">
+      {{pie}}<br>
+      Si este mensaje te llegó por error, por favor elimínalo y avísanos.
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -15,8 +15,10 @@ public interface PersonalRepository extends JpaRepository<Personal, Long> {
     List<Personal> findByActivoTrue();
     Optional<Personal> findByNumeroDocumento(String numeroDocumento);
     boolean existsByNumeroDocumento(String numeroDocumento);
-    boolean existsByNumeroCamiseta(Integer numeroCamiseta);
+
+    long countByCargo_Id(Long cargoId);
     Optional<Personal> findByEmail(String email);
     Optional<Personal> findByCodigoQr(String codigoQr);
     Optional<Personal> findByUsuarioId(Long usuarioId);
+    List<Personal> findByPlantaId(Long plantaId);
 }

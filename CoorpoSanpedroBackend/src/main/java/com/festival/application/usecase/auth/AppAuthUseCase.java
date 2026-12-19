@@ -1,11 +1,11 @@
 package com.festival.application.usecase.auth;
 
-import com.festival.application.dto.auth.AppLoginInitResponseDTO;
 import com.festival.application.dto.auth.AppLoginRequestDTO;
 import com.festival.application.dto.auth.AppLoginResponseDTO;
-import com.festival.application.dto.auth.AppOtpRequestDTO;
+import com.festival.application.dto.auth.CambiarPasswordRequestDTO;
+import com.festival.entity.Usuario;
 
 public interface AppAuthUseCase {
-    AppLoginInitResponseDTO initLogin(AppLoginRequestDTO request);
-    AppLoginResponseDTO verifyOtp(AppOtpRequestDTO request);
+    AppLoginResponseDTO login(AppLoginRequestDTO request);
+    void cambiarPassword(Usuario usuario, CambiarPasswordRequestDTO request);
 }

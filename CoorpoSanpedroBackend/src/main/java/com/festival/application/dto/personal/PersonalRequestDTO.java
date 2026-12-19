@@ -61,6 +61,21 @@ public class PersonalRequestDTO {
     @NotNull(message = "El cargo (rol) es obligatorio")
     private Long cargoId;
 
-    // ─── Acreditación (obligatorio solo para LOGÍSTICO) ───────
-    private Integer numeroCamiseta;
+    // ─── Ubicación en la operación ────────────────────────────
+    @NotNull(message = "La planta es obligatoria")
+    private Long plantaId;
+
+    @NotNull(message = "El área es obligatoria")
+    private Long areaId;
+
+    /** Opcional. */
+    private Long turnoId;
+
+    // ─── Dotación (opcional) ──────────────────────────────────
+    private String tallaCamisa;
+    private String tallaPantalon;
+    private String tallaCalzado;
+
+    // ─── Acceso a la app (obligatorio solo al crear) ──────────
+    private String password;
 }

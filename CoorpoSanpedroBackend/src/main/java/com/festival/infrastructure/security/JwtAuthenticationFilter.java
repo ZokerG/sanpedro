@@ -4,7 +4,10 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import com.festival.entity.Usuario;
+import com.festival.infrastructure.logging.Trazas;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,6 +19,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -54,10 +58,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     );
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
+                    if (userDetails instanceof Usuario u) {
+                        request.setAttribute(Trazas.ATRIBUTO_USUARIO, u.getId());
+                    }
+                } else {
+                    log.debug("Token rechazado (expirado o no corresponde al usuario) en {}", request.getRequestURI());
                 }
             }
         } catch (Exception e) {
-            // Token inválido o expirado — se trata como request no autenticado
+            // Token inválido o expirado — se trata como request no autenticado (nunca se registra el token)
+            log.debug("Token inválido en {}: {}", request.getRequestURI(), e.getClass().getSimpleName());
             SecurityContextHolder.clearContext();
         }
 

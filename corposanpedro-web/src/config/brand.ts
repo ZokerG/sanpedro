@@ -1,9 +1,9 @@
 export const brand = {
-  name: 'Orbytek Operativo',
-  title: 'Orbytek Operativo - Dashboard',
+  name: 'Alpha Digital',
+  title: 'Alpha Digital - Panel de gestión',
   description: 'Plataforma de gestión operativa',
   logo: '/logo.png',
   logoAlt: 'Logo',
   emailPlaceholder: 'correo@empresa.com',
-  initials: 'OO',
+  initials: 'AD',
 } as const;

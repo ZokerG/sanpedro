@@ -13,40 +13,67 @@ class NotificationService {
     required this.navigatorKey,
   });
 
-  Future<void> init() async {
-    try {
-      final messaging = FirebaseMessaging.instance;
+  bool _listenersRegistrados = false;
 
+  static bool get _esIOS => defaultTargetPlatform == TargetPlatform.iOS;
+  static String get _plataforma => _esIOS ? 'IOS' : 'ANDROID';
+
+  Future<void> init() async {
+    final messaging = FirebaseMessaging.instance;
+    _registrarListeners(messaging);
+
+    try {
       final settings = await messaging.requestPermission(
         alert: true,
         badge: true,
         sound: true,
       );
-
       debugPrint('FCM permission: ${settings.authorizationStatus}');
 
-      if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-        final token = await messaging.getToken();
-        debugPrint('FCM token obtained: ${token?.substring(0, 20)}...');
-        if (token != null) {
-          final plataforma =
-              defaultTargetPlatform == TargetPlatform.iOS ? 'IOS' : 'ANDROID';
-          onTokenReceived(token, plataforma);
-        }
-      } else {
-        debugPrint('FCM permission denied: ${settings.authorizationStatus}');
+      final permitido = settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional;
+      if (!permitido) return;
+
+      // En iOS, FCM necesita primero el token de APNs, que Apple entrega unos
+      // segundos después de aceptar el permiso. Si no llega a tiempo, el token
+      // se registra después mediante onTokenRefresh.
+      if (_esIOS && !await _esperarTokenApns(messaging)) {
+        debugPrint('FCM: APNs aún no entregó el token; se registrará cuando llegue.');
+        return;
+      }
+
+      final token = await messaging.getToken();
+      if (token != null) {
+        debugPrint('FCM token obtained: ${token.substring(0, 20)}...');
+        onTokenReceived(token, _plataforma);
       }
     } catch (e) {
       debugPrint('FCM init error: $e');
     }
 
     // App abierta desde notificación con la app terminada
-    final initialMessage =
-        await FirebaseMessaging.instance.getInitialMessage();
+    final initialMessage = await messaging.getInitialMessage();
     if (initialMessage != null) {
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => onNavigateToNoticias());
+      WidgetsBinding.instance.addPostFrameCallback((_) => onNavigateToNoticias());
     }
+  }
+
+  /// Espera hasta ~10 s a que iOS entregue el token de APNs.
+  Future<bool> _esperarTokenApns(FirebaseMessaging messaging) async {
+    for (var intento = 0; intento < 10; intento++) {
+      if (await messaging.getAPNSToken() != null) return true;
+      await Future.delayed(const Duration(seconds: 1));
+    }
+    return false;
+  }
+
+  /// Se registran una sola vez, aunque init() se llame en cada inicio de sesión.
+  void _registrarListeners(FirebaseMessaging messaging) {
+    if (_listenersRegistrados) return;
+    _listenersRegistrados = true;
+
+    // Token nuevo o renovado por Firebase (o que llegó tarde en iOS)
+    messaging.onTokenRefresh.listen((token) => onTokenReceived(token, _plataforma));
 
     // Notificación mientras la app está en primer plano
     FirebaseMessaging.onMessage.listen(_handleForeground);

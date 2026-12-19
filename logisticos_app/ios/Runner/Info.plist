@@ -27,7 +27,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Esta app necesita tu ubicación para registrar tu posición durante la jornada laboral.</string>
+	<string>Orbytek usa tu ubicación para confirmar que estás en la planta al registrar entradas y salidas.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Usamos la cámara para tomar la foto del trabajador al registrar su entrada y salida.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -55,6 +57,7 @@
 	<array>
 		<string>fetch</string>
 		<string>remote-notification</string>
+		<string>push-to-talk</string>
 	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>

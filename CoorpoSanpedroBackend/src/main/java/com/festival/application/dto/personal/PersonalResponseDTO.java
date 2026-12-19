@@ -35,9 +35,23 @@ public class PersonalResponseDTO {
     private TipoPersonal tipoPersonal;
     private Long cargoId;
     private String cargoNombre;
+    /** Perfil de acceso al panel (solo lectura aquí; se asigna en Configuración → Permisos). */
+    private String perfilAccesoNombre;
+
+    // Ubicación en la operación
+    private Long plantaId;
+    private String plantaNombre;
+    private Long areaId;
+    private String areaNombre;
+    private Long turnoId;
+    private String turnoNombre;
+
+    // Dotación
+    private String tallaCamisa;
+    private String tallaPantalon;
+    private String tallaCalzado;
 
     // Acreditación
-    private Integer numeroCamiseta;
     private String codigoQr;
 
     /**
@@ -50,4 +64,7 @@ public class PersonalResponseDTO {
 
     // Credenciales
     private String usuarioEmail;
+
+    // Registro facial: SIN_REGISTRO, REGISTRADO, NO_AUTORIZA o REVOCADO
+    private String biometria;
 }

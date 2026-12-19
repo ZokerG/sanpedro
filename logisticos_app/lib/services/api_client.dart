@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class ApiClient {
-  static const String baseUrl = 'http://192.168.1.18:8080/api';
+  static const String baseUrl = 'http://192.168.1.6:8080/api';
 
   final http.Client _client;
   String? _token;
@@ -40,6 +40,25 @@ class ApiClient {
       Uri.parse('$baseUrl$path'),
       headers: _headers,
       body: jsonEncode(body),
+    );
+    if (response.statusCode == 204) return null;
+    return _handle(response);
+  }
+
+  Future<dynamic> put(String path, Map<String, dynamic> body) async {
+    final response = await _client.put(
+      Uri.parse('$baseUrl$path'),
+      headers: _headers,
+      body: jsonEncode(body),
+    );
+    if (response.statusCode == 204) return null;
+    return _handle(response);
+  }
+
+  Future<dynamic> delete(String path) async {
+    final response = await _client.delete(
+      Uri.parse('$baseUrl$path'),
+      headers: _headers,
     );
     if (response.statusCode == 204) return null;
     return _handle(response);

@@ -58,7 +58,7 @@ public class Personal extends BaseEntity {
 
     /**
      * Nombre de la ARL (Administradora de Riesgos Laborales) a la que está afiliado.
-     * Aplica para todo tipo de personal (logístico, administrativo, prensa).
+     * Aplica para todo tipo de personal.
      */
     @Column(name = "arl", length = 150)
     private String arl;
@@ -93,10 +93,31 @@ public class Personal extends BaseEntity {
     @JoinColumn(name = "cargo_id")
     private Rol cargo;
 
-    // ─── Acreditación y Control ───────────────────────────
-    @Column(name = "numero_camiseta", unique = true)
-    private Integer numeroCamiseta;
+    // ─── Ubicación en la operación ────────────────────────
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "planta_id")
+    private Planta planta;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "area_id")
+    private Area area;
+
+    /** Opcional: sin turno se registran horas pero no se calculan retardos. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "turno_id")
+    private Turno turno;
+
+    // ─── Dotación ─────────────────────────────────────────
+    @Column(name = "talla_camisa", length = 10)
+    private String tallaCamisa;
+
+    @Column(name = "talla_pantalon", length = 10)
+    private String tallaPantalon;
+
+    @Column(name = "talla_calzado", length = 10)
+    private String tallaCalzado;
+
+    // ─── Acreditación ─────────────────────────────────────
     @Column(name = "codigo_qr", unique = true, length = 200)
     private String codigoQr;
 
@@ -122,6 +143,21 @@ public class Personal extends BaseEntity {
     private Usuario usuario;
 
     // ─── Helpers ──────────────────────────────────────────
+    // ─── Pago (lo administra el módulo Nómina; no se expone en la ficha) ───
+
+    /** Salario mensual, por día o por hora. Null = aún sin forma de pago (no entra a la nómina). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "forma_pago_nomina", length = 10)
+    private FormaPagoNomina formaPagoNomina;
+
+    /** Salario mensual o tarifa (por día o por hora) según la forma de pago, en pesos. */
+    @Column(name = "valor_pago", precision = 15, scale = 0)
+    private java.math.BigDecimal valorPago;
+
+    /** Valor propio de la hora extra (solo por día u hora). Null = se calcula con los recargos de ley. */
+    @Column(name = "valor_hora_extra", precision = 15, scale = 0)
+    private java.math.BigDecimal valorHoraExtra;
+
     public String getNombreCompleto() {
         String sn = (segundoNombre != null && !segundoNombre.isBlank()) ? " " + segundoNombre : "";
         String sa = (segundoApellido != null && !segundoApellido.isBlank()) ? " " + segundoApellido : "";

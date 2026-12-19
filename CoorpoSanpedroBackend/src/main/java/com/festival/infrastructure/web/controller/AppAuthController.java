@@ -1,9 +1,7 @@
 package com.festival.infrastructure.web.controller;
 
-import com.festival.application.dto.auth.AppLoginInitResponseDTO;
 import com.festival.application.dto.auth.AppLoginRequestDTO;
 import com.festival.application.dto.auth.AppLoginResponseDTO;
-import com.festival.application.dto.auth.AppOtpRequestDTO;
 import com.festival.application.usecase.auth.AppAuthUseCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,20 +19,11 @@ public class AppAuthController {
     private final AppAuthUseCase appAuthUseCase;
 
     /**
-     * Paso 1: Valida correo de contacto + documento y envía OTP al correo.
+     * Valida correo de contacto + contraseña y retorna JWT + datos del personal.
      */
     @PostMapping("/login")
-    public ResponseEntity<AppLoginInitResponseDTO> login(
+    public ResponseEntity<AppLoginResponseDTO> login(
             @Valid @RequestBody AppLoginRequestDTO request) {
-        return ResponseEntity.ok(appAuthUseCase.initLogin(request));
-    }
-
-    /**
-     * Paso 2: Verifica el OTP y retorna JWT + datos del personal.
-     */
-    @PostMapping("/verify-otp")
-    public ResponseEntity<AppLoginResponseDTO> verifyOtp(
-            @Valid @RequestBody AppOtpRequestDTO request) {
-        return ResponseEntity.ok(appAuthUseCase.verifyOtp(request));
+        return ResponseEntity.ok(appAuthUseCase.login(request));
     }
 }

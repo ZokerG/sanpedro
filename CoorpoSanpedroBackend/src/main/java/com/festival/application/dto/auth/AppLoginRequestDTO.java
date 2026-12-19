@@ -8,6 +8,6 @@ public record AppLoginRequestDTO(
         @Email(message = "El formato de correo no es válido")
         String email,
 
-        @NotBlank(message = "El número de documento es obligatorio")
-        String documento
+        @NotBlank(message = "La contraseña es obligatoria")
+        String password
 ) {}

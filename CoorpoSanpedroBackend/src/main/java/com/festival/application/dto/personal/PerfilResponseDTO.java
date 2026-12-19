@@ -29,8 +29,16 @@ public class PerfilResponseDTO {
     // Laboral
     private TipoPersonal tipoPersonal;
     private String cargoNombre;
-    private Integer numeroCamiseta;
+    private String plantaNombre;
+    private String areaNombre;
+    private String turnoNombre;
+    private String turnoHorario;
     private String codigoQr;
+
+    // Dotación
+    private String tallaCamisa;
+    private String tallaPantalon;
+    private String tallaCalzado;
     private boolean activo;
 
     // Bancario

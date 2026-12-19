@@ -3,7 +3,10 @@ package com.festival.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import lombok.extern.slf4j.Slf4j;
+import software.amazon.awssdk.auth.credentials.AnonymousCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -15,6 +18,7 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.net.URI;
 
+@Slf4j
 @Configuration
 public class S3Config {
 
@@ -33,30 +37,42 @@ public class S3Config {
     @Value("${aws.s3.bucket-name}")
     private String bucketName;
 
+    private boolean credencialesConfiguradas() {
+        return accessKey != null && !accessKey.isBlank() && secretKey != null && !secretKey.isBlank();
+    }
+
+    /** Sin llaves el backend arranca igual; solo fallan las operaciones con archivos. */
+    private AwsCredentialsProvider credentialsProvider() {
+        if (!credencialesConfiguradas()) {
+            return AnonymousCredentialsProvider.create();
+        }
+        return StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey));
+    }
+
     @Bean
     public S3Client s3Client() {
-        AwsBasicCredentials credentials = AwsBasicCredentials.create(accessKey, secretKey);
-        
         S3Client client = S3Client.builder()
                 .region(Region.of(region))
-                .credentialsProvider(StaticCredentialsProvider.create(credentials))
+                .credentialsProvider(credentialsProvider())
                 .endpointOverride(URI.create(endpointUrl))
                 .serviceConfiguration(S3Configuration.builder()
-                        .pathStyleAccessEnabled(true) // Crucial for MinIO
+                        .pathStyleAccessEnabled(true) // Requerido por proveedores compatibles con S3
                         .build())
                 .build();
-                
-        ensureBucketExists(client);
+
+        if (credencialesConfiguradas()) {
+            ensureBucketExists(client);
+        } else {
+            log.warn("S3_ACCESS_KEY / S3_SECRET_KEY no configuradas: la carga de archivos no funcionará.");
+        }
         return client;
     }
 
     @Bean
     public S3Presigner s3Presigner() {
-        AwsBasicCredentials credentials = AwsBasicCredentials.create(accessKey, secretKey);
-        
         return S3Presigner.builder()
                 .region(Region.of(region))
-                .credentialsProvider(StaticCredentialsProvider.create(credentials))
+                .credentialsProvider(credentialsProvider())
                 .endpointOverride(URI.create(endpointUrl))
                 .serviceConfiguration(S3Configuration.builder()
                         .pathStyleAccessEnabled(true)
@@ -71,7 +87,7 @@ public class S3Config {
             if (e.statusCode() == 404) {
                 // Bucket no existe, lo creamos
                 client.createBucket(CreateBucketRequest.builder().bucket(bucketName).build());
-                System.out.println("Bucket " + bucketName + " creado exitosamente en MinIO/S3.");
+                log.info("Bucket {} creado.", bucketName);
             } else {
                 throw e;
             }

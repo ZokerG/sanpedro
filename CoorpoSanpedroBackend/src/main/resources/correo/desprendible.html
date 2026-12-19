@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>{{asunto}}</title>
+<style>
+  @media (max-width: 620px) {
+    .contenedor { width: 100% !important; }
+    .px { padding-left: 22px !important; padding-right: 22px !important; }
+    .neto { font-size: 30px !important; }
+    .col { display: block !important; width: 100% !important; text-align: left !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:#F4F1EC;-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F4F1EC;font-size:1px;line-height:1px;">{{preencabezado}}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F4F1EC;">
+<tr><td align="center" style="padding:28px 12px;">
+  <table role="presentation" class="contenedor" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background-color:#FFFFFF;border-radius:14px;overflow:hidden;border:1px solid #E6DFD5;">
+    <tr><td style="height:5px;line-height:5px;font-size:5px;background-color:{{color}};">&nbsp;</td></tr>
+
+    <!-- Encabezado: logo y empresa -->
+    <tr><td class="px" style="padding:26px 36px 18px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td class="col" valign="middle" style="width:50%;">{{logo}}</td>
+          <td class="col" valign="middle" align="right" style="width:50%;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#8B7B6B;padding-top:4px;">
+            <strong style="color:#2D1B0E;font-size:13px;">{{empresa}}</strong><br>NIT {{nit}}
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+
+    <!-- Saludo -->
+    <tr><td class="px" style="padding:6px 36px 0;font-family:Helvetica,Arial,sans-serif;">
+      <p style="margin:0 0 6px;font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:{{color}};">Comprobante de pago de nómina</p>
+      <h1 style="margin:0 0 12px;font-size:24px;line-height:30px;color:#2D1B0E;font-weight:bold;">Hola, {{nombre}}</h1>
+      <p style="margin:0;font-size:15px;line-height:23px;color:#5C4A3A;">{{introduccion}}</p>
+    </td></tr>
+
+    <!-- Tarjeta del neto -->
+    <tr><td class="px" style="padding:24px 36px 8px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:{{colorSuave}};border-radius:12px;">
+        <tr><td style="padding:22px 24px;font-family:Helvetica,Arial,sans-serif;">
+          <p style="margin:0;font-size:12px;font-weight:bold;letter-spacing:0.6px;text-transform:uppercase;color:#8B7B6B;">Neto a pagar</p>
+          <p class="neto" style="margin:4px 0 2px;font-size:36px;line-height:42px;font-weight:bold;color:{{color}};">{{neto}}</p>
+          <p style="margin:0;font-size:13px;line-height:19px;color:#5C4A3A;">Periodo del {{desde}} al {{hasta}}{{planta}}</p>
+          <p style="margin:10px 0 0;"><span style="display:inline-block;padding:4px 10px;border-radius:20px;background-color:#FFFFFF;font-size:12px;font-weight:bold;color:{{estadoColor}};">{{estado}}</span></p>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- Resumen -->
+    <tr><td class="px" style="padding:14px 36px 4px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-family:Helvetica,Arial,sans-serif;font-size:14px;color:#2D1B0E;">
+        {{filas}}
+      </table>
+    </td></tr>
+
+    <!-- Adjunto -->
+    <tr><td class="px" style="padding:20px 36px 6px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px dashed #D9D1C5;border-radius:10px;">
+        <tr>
+          <td valign="middle" width="54" style="padding:14px 0 14px 16px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+              <td align="center" valign="middle" width="38" height="44" style="width:38px;height:44px;background-color:{{color}};border-radius:6px;font-family:Helvetica,Arial,sans-serif;font-size:10px;font-weight:bold;color:#FFFFFF;">PDF</td>
+            </tr></table>
+          </td>
+          <td valign="middle" style="padding:14px 16px 14px 4px;font-family:Helvetica,Arial,sans-serif;">
+            <p style="margin:0;font-size:14px;font-weight:bold;color:#2D1B0E;">Tu desprendible va adjunto</p>
+            <p style="margin:2px 0 0;font-size:13px;line-height:19px;color:#8B7B6B;">Ahí está el detalle día por día: horas, recargos, extras y deducciones. Guárdalo como soporte de tu pago.</p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+
+    <!-- Dudas -->
+    <tr><td class="px" style="padding:20px 36px 28px;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:21px;color:#5C4A3A;">
+      ¿Algo no cuadra? {{contacto}}
+      <p style="margin:16px 0 0;color:#2D1B0E;">Un saludo,<br><strong>{{firma}}</strong></p>
+    </td></tr>
+
+    <!-- Pie -->
+    <tr><td class="px" style="padding:18px 36px 22px;background-color:#FAF8F5;border-top:1px solid #EFE9E1;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:17px;color:#9A8B7C;">
+      {{pie}}<br>
+      Este mensaje contiene información personal de tu pago. Si te llegó por error, por favor elimínalo y avísanos.
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -23,4 +23,10 @@ public class AuthController {
         AuthResponseDTO response = authUseCase.authenticate(request);
         return ResponseEntity.ok(response);
     }
+
+    @PostMapping("/renovar")
+    public ResponseEntity<AuthResponseDTO> renovar(@org.springframework.security.core.annotation.AuthenticationPrincipal
+                                                   com.festival.entity.Usuario usuario) {
+        return ResponseEntity.ok(authUseCase.renovar(usuario));
+    }
 }

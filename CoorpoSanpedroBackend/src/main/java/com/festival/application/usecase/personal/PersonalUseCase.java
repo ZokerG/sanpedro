@@ -15,5 +15,6 @@ public interface PersonalUseCase {
     List<PersonalResponseDTO> obtenerTodos();
     List<PersonalResponseDTO> obtenerPorTipo(TipoPersonal tipoPersonal);
     void desactivarPersonal(Long id);
+    void asignarPassword(Long id, String password);
     void eliminarPersonal(Long id);
 }

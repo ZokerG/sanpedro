@@ -18,4 +18,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     List<Usuario> findByRolAndActivoTrue(Rol rol);
 
     List<Usuario> findByActivoTrue();
+
+    /** Usuarios con la planta única del esquema anterior (para migrar). */
+    List<Usuario> findByPlantaIsNotNull();
 }

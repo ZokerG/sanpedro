@@ -118,3 +118,22 @@ logisticos_app/firebase.json
 # =============================================
 *.mp4
 *.mov
+
+# ─── Despliegue: nunca subir secretos ni archivos personales ───
+# Variables locales (los valores reales van en la consola de AWS)
+**/.env
+**/.env.*
+!**/.env.example
+**/.secrets/
+**/*-adminsdk*.json
+**/service-account*.json
+*.p12
+*.jks
+*.keystore
+# Herramientas del asistente y planes de trabajo locales
+.claude/
+.superpowers/
+# Documentos sueltos en la raíz (órdenes, contratos, etc.)
+/*.pdf
+# Logs
+*.log

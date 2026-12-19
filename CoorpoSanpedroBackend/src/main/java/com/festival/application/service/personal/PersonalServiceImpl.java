@@ -1,16 +1,24 @@
 package com.festival.application.service.personal;
 
+import org.springframework.context.ApplicationEventPublisher;
+
 import com.festival.application.dto.personal.PerfilResponseDTO;
 import com.festival.application.dto.personal.PersonalRequestDTO;
 import com.festival.application.dto.personal.PersonalResponseDTO;
+import com.festival.application.dto.biometria.EstadoBiometria;
+import com.festival.application.usecase.biometria.BiometriaUseCase;
 import com.festival.application.usecase.personal.PersonalUseCase;
 import com.festival.entity.*;
+import com.festival.infrastructure.persistence.repository.AreaRepository;
 import com.festival.infrastructure.persistence.repository.BancoRepository;
 import com.festival.infrastructure.persistence.repository.DocumentoPersonalRepository;
 import com.festival.infrastructure.persistence.repository.PersonalRepository;
+import com.festival.infrastructure.persistence.repository.PlantaRepository;
 import com.festival.infrastructure.persistence.repository.RolRepository;
 import com.festival.infrastructure.persistence.repository.TipoCuentaBancariaRepository;
+import com.festival.infrastructure.persistence.repository.TurnoRepository;
 import com.festival.infrastructure.persistence.repository.UsuarioRepository;
+import com.festival.infrastructure.security.Roles;
 import com.festival.infrastructure.web.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,15 +39,20 @@ public class PersonalServiceImpl implements PersonalUseCase {
     private final UsuarioRepository usuarioRepository;
     private final BancoRepository bancoRepository;
     private final TipoCuentaBancariaRepository tipoCuentaBancariaRepository;
+    private final PlantaRepository plantaRepository;
+    private final AreaRepository areaRepository;
+    private final TurnoRepository turnoRepository;
+    private final BiometriaUseCase biometriaUseCase;
     private final PasswordEncoder passwordEncoder;
+    private final ApplicationEventPublisher eventos;
 
     /** Documentos mínimos requeridos para que un personal pueda trabajar. */
-    private static final List<TipoDocumentoRequerido> DOCUMENTOS_MINIMOS = List.of(
+    /** Documentos que deben estar verificados para que el trabajador figure activo (los "Obligatorios" de la web). */
+    static final List<TipoDocumentoRequerido> DOCUMENTOS_MINIMOS = List.of(
             TipoDocumentoRequerido.CEDULA,
             TipoDocumentoRequerido.RUT,
             TipoDocumentoRequerido.CERTIFICADO_BANCARIO,
-            TipoDocumentoRequerido.CONTRATO_FIRMADO,
-            TipoDocumentoRequerido.FOTO_PERFIL
+            TipoDocumentoRequerido.CONTRATO_FIRMADO
     );
 
     @Override
@@ -48,33 +61,34 @@ public class PersonalServiceImpl implements PersonalUseCase {
         if (personalRepository.existsByNumeroDocumento(dto.getNumeroDocumento())) {
             throw new IllegalArgumentException("Ya existe un registro con el documento: " + dto.getNumeroDocumento());
         }
-        if (dto.getNumeroCamiseta() != null && personalRepository.existsByNumeroCamiseta(dto.getNumeroCamiseta())) {
-            throw new IllegalArgumentException("El número de camiseta " + dto.getNumeroCamiseta() + " ya está en uso.");
-        }
         if (dto.getEmail() == null || dto.getEmail().isBlank()) {
             throw new IllegalArgumentException("El correo de contacto es obligatorio para crear las credenciales de acceso.");
         }
         if (usuarioRepository.existsByEmail(dto.getEmail().trim())) {
             throw new IllegalArgumentException("Ya existe un usuario registrado con el correo: " + dto.getEmail());
         }
+        validarPassword(dto.getPassword());
 
         Personal personal = new Personal();
         mapToEntity(dto, personal);
         personal.setCodigoQr(UUID.randomUUID().toString());
 
-        // Credenciales: correo de contacto como usuario, documento como contraseña
+        // Credenciales: correo de contacto como usuario + contraseña asignada
         Usuario usuario = Usuario.builder()
                 .nombre(dto.getPrimerNombre())
                 .apellido(dto.getPrimerApellido())
                 .email(dto.getEmail().trim())
-                .password(passwordEncoder.encode(dto.getNumeroDocumento()))
+                .password(passwordEncoder.encode(dto.getPassword()))
                 .activo(true)
                 .build();
-        rolRepository.findByNombre(rolParaTipo(dto.getTipoPersonal()))
+        rolRepository.findByNombre(Roles.TRABAJADOR)
                 .ifPresent(usuario::setRol);
 
         personal.setUsuario(usuarioRepository.save(usuario));
-        return mapToDTO(personalRepository.save(personal));
+        Personal guardado = personalRepository.save(personal);
+        // Bienvenida por correo después de confirmar el alta (BienvenidaService)
+        eventos.publishEvent(new TrabajadorCreado(guardado.getId()));
+        return mapToDTO(guardado);
     }
 
     @Override
@@ -86,11 +100,6 @@ public class PersonalServiceImpl implements PersonalUseCase {
         if (!personal.getNumeroDocumento().equals(dto.getNumeroDocumento())
                 && personalRepository.existsByNumeroDocumento(dto.getNumeroDocumento())) {
             throw new IllegalArgumentException("Ya existe otro registro con el documento: " + dto.getNumeroDocumento());
-        }
-        if (dto.getNumeroCamiseta() != null
-                && !dto.getNumeroCamiseta().equals(personal.getNumeroCamiseta())
-                && personalRepository.existsByNumeroCamiseta(dto.getNumeroCamiseta())) {
-            throw new IllegalArgumentException("El número de camiseta " + dto.getNumeroCamiseta() + " ya está en uso.");
         }
 
         mapToEntity(dto, personal);
@@ -145,6 +154,19 @@ public class PersonalServiceImpl implements PersonalUseCase {
 
     @Override
     @Transactional
+    public void asignarPassword(Long id, String password) {
+        Personal personal = personalRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Personal no encontrado con ID: " + id));
+        if (personal.getUsuario() == null) {
+            throw new IllegalStateException("Este trabajador no tiene un usuario de acceso");
+        }
+        validarPassword(password);
+        personal.getUsuario().setPassword(passwordEncoder.encode(password));
+        usuarioRepository.save(personal.getUsuario());
+    }
+
+    @Override
+    @Transactional
     public void eliminarPersonal(Long id) {
         if (!personalRepository.existsById(id)) {
             throw new ResourceNotFoundException("Personal no encontrado con ID: " + id);
@@ -184,7 +206,31 @@ public class PersonalServiceImpl implements PersonalUseCase {
 
         // Clasificación
         entity.setTipoPersonal(dto.getTipoPersonal());
-        entity.setNumeroCamiseta(dto.getNumeroCamiseta());
+
+        // Planta, área y turno: el área y el turno deben pertenecer a la planta
+        Planta planta = plantaRepository.findById(dto.getPlantaId())
+                .orElseThrow(() -> new ResourceNotFoundException("Planta no encontrada con ID: " + dto.getPlantaId()));
+        Area area = areaRepository.findById(dto.getAreaId())
+                .orElseThrow(() -> new ResourceNotFoundException("Área no encontrada con ID: " + dto.getAreaId()));
+        if (!area.getPlanta().getId().equals(planta.getId())) {
+            throw new IllegalArgumentException("El área seleccionada no pertenece a la planta.");
+        }
+        Turno turno = null;
+        if (dto.getTurnoId() != null) {
+            turno = turnoRepository.findById(dto.getTurnoId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Turno no encontrado con ID: " + dto.getTurnoId()));
+            if (!turno.getPlanta().getId().equals(planta.getId())) {
+                throw new IllegalArgumentException("El turno seleccionado no pertenece a la planta.");
+            }
+        }
+        entity.setPlanta(planta);
+        entity.setArea(area);
+        entity.setTurno(turno);
+
+        // Dotación
+        entity.setTallaCamisa(blankToNull(dto.getTallaCamisa()));
+        entity.setTallaPantalon(blankToNull(dto.getTallaPantalon()));
+        entity.setTallaCalzado(blankToNull(dto.getTallaCalzado()));
 
         if (dto.getCargoId() != null) {
             Rol cargo = rolRepository.findById(dto.getCargoId())
@@ -224,8 +270,22 @@ public class PersonalServiceImpl implements PersonalUseCase {
 
         // Clasificación y acreditación
         dto.setTipoPersonal(entity.getTipoPersonal());
-        dto.setNumeroCamiseta(entity.getNumeroCamiseta());
         dto.setCodigoQr(entity.getCodigoQr());
+        if (entity.getPlanta() != null) {
+            dto.setPlantaId(entity.getPlanta().getId());
+            dto.setPlantaNombre(entity.getPlanta().getNombre());
+        }
+        if (entity.getArea() != null) {
+            dto.setAreaId(entity.getArea().getId());
+            dto.setAreaNombre(entity.getArea().getNombre());
+        }
+        if (entity.getTurno() != null) {
+            dto.setTurnoId(entity.getTurno().getId());
+            dto.setTurnoNombre(entity.getTurno().getNombre());
+        }
+        dto.setTallaCamisa(entity.getTallaCamisa());
+        dto.setTallaPantalon(entity.getTallaPantalon());
+        dto.setTallaCalzado(entity.getTallaCalzado());
 
         if (entity.getCargo() != null) {
             dto.setCargoId(entity.getCargo().getId());
@@ -233,11 +293,15 @@ public class PersonalServiceImpl implements PersonalUseCase {
         }
         if (entity.getUsuario() != null) {
             dto.setUsuarioEmail(entity.getUsuario().getEmail());
+            if (entity.getUsuario().esSuperAdmin()) dto.setPerfilAccesoNombre("Super administrador");
+            else if (entity.getUsuario().getPerfilAcceso() != null) dto.setPerfilAccesoNombre(entity.getUsuario().getPerfilAcceso().getNombre());
         }
 
         // Estado activo = documentos completos (calculado, no persistente)
         boolean docsCompletos = todosDocumentosMinimosVerificados(entity.getId());
         dto.setDocumentosCompletos(docsCompletos);
+        dto.setBiometria(biometriaUseCase.estados(List.of(entity.getId()))
+                .getOrDefault(entity.getId(), EstadoBiometria.SIN_REGISTRO).estado());
         dto.setActivo(docsCompletos);
 
         return dto;
@@ -255,7 +319,15 @@ public class PersonalServiceImpl implements PersonalUseCase {
         dto.setDireccion(p.getDireccion());
         dto.setArl(p.getArl());
         dto.setTipoPersonal(p.getTipoPersonal());
-        dto.setNumeroCamiseta(p.getNumeroCamiseta());
+        if (p.getPlanta() != null) dto.setPlantaNombre(p.getPlanta().getNombre());
+        if (p.getArea() != null) dto.setAreaNombre(p.getArea().getNombre());
+        if (p.getTurno() != null) {
+            dto.setTurnoNombre(p.getTurno().getNombre());
+            dto.setTurnoHorario(p.getTurno().getHoraInicio() + " - " + p.getTurno().getHoraFin());
+        }
+        dto.setTallaCamisa(p.getTallaCamisa());
+        dto.setTallaPantalon(p.getTallaPantalon());
+        dto.setTallaCalzado(p.getTallaCalzado());
         dto.setCodigoQr(p.getCodigoQr());
         dto.setFotoPerfil(p.getFotoPerfil());
         if (p.getCargo() != null) dto.setCargoNombre(p.getCargo().getNombre());
@@ -266,7 +338,7 @@ public class PersonalServiceImpl implements PersonalUseCase {
         return dto;
     }
 
-    /** Verifica que los 5 documentos mínimos estén cargados y en estado VERIFICADO. */
+    /** Verifica que los documentos mínimos estén cargados y en estado VERIFICADO. */
     private boolean todosDocumentosMinimosVerificados(Long personalId) {
         return DOCUMENTOS_MINIMOS.stream().allMatch(tipo ->
                 documentoPersonalRepository
@@ -276,12 +348,13 @@ public class PersonalServiceImpl implements PersonalUseCase {
         );
     }
 
-    /** Mapea el tipo de personal a un nombre de rol de acceso al sistema. */
-    private String rolParaTipo(TipoPersonal tipo) {
-        return switch (tipo) {
-            case LOGISTICO -> "ADMIN_LOGISTICA";
-            case ADMINISTRATIVO -> "ADMIN_ADMINISTRATIVO";
-            case PRENSA -> "ADMIN_PRENSA";
-        };
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private void validarPassword(String password) {
+        if (password == null || password.length() < 8) {
+            throw new IllegalArgumentException("La contraseña debe tener al menos 8 caracteres.");
+        }
     }
 }

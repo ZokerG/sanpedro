@@ -1,5 +1,8 @@
 package com.festival.infrastructure.web.controller;
 
+import com.festival.entity.Usuario;
+import com.festival.infrastructure.security.AccesoService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.festival.application.dto.documento.DocumentoPersonalDTO;
 import com.festival.application.service.documento.DocumentoPersonalService;
 import com.festival.entity.EstadoDocumento;
@@ -23,25 +26,30 @@ import java.util.List;
 public class DocumentoPersonalController {
 
     private final DocumentoPersonalService documentoPersonalService;
+    private final AccesoService accesoService;
 
     @Operation(summary = "Subir un documento para un personal específico")
     @PostMapping(value = "/{personalId}/documentos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<DocumentoPersonalDTO> uploadDocumento(
+            @AuthenticationPrincipal Usuario usuario,
             @PathVariable Long personalId,
             @RequestParam("tipo") TipoDocumentoRequerido tipo,
             @RequestParam("file") MultipartFile file) {
+        accesoService.verificarPersonal(usuario, personalId);
         return ResponseEntity.ok(documentoPersonalService.uploadDocumento(personalId, tipo, file));
     }
 
     @Operation(summary = "Listar documentos de un personal")
     @GetMapping("/{personalId}/documentos")
-    public ResponseEntity<List<DocumentoPersonalDTO>> getDocumentosByPersonal(@PathVariable Long personalId) {
+    public ResponseEntity<List<DocumentoPersonalDTO>> getDocumentosByPersonal(
+            @AuthenticationPrincipal Usuario usuario, @PathVariable Long personalId) {
+        accesoService.verificarPersonal(usuario, personalId);
         return ResponseEntity.ok(documentoPersonalService.getDocumentosByPersonal(personalId));
     }
 
     @Operation(summary = "Actualizar estado de un documento (Verificación)")
     @PatchMapping("/documentos/{documentoId}/estado")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN_LOGISTICA', 'ADMIN_PRENSA', 'ADMIN_ADMINISTRATIVO')")
+    @PreAuthorize("hasAuthority('MOD_TRABAJADORES')")
     public ResponseEntity<DocumentoPersonalDTO> updateEstado(
             @PathVariable Long documentoId,
             @RequestParam EstadoDocumento estado,

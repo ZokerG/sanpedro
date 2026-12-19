@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import '../../state/app_state.dart';
 import '../auth/screens/login_screen.dart';
-import '../shell/main_shell.dart';
+import '../plantas/mis_plantas_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -57,12 +57,11 @@ class _SplashScreenState extends State<SplashScreen>
       ]);
 
       if (!mounted) return;
-      final logistico = results[1];
+      final encargada = results[1];
 
-      if (logistico != null) {
-        state.setLogistico(logistico);
-        state.notificationService.init();
-        _goTo(const MainShell());
+      if (encargada != null) {
+        state.iniciarSesion(encargada);
+        _goTo(const MisPlantasScreen());
         return;
       }
     } catch (_) {}

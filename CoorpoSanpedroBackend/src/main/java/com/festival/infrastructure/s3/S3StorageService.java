@@ -7,6 +7,7 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
@@ -42,6 +43,17 @@ public class S3StorageService {
         return objectKey;
     }
 
+    /** Sube bytes ya en memoria (p. ej. archivos descargados de Gmail). */
+    public String uploadBytes(String objectKey, byte[] datos, String contentType) {
+        PutObjectRequest putOb = PutObjectRequest.builder()
+                .bucket(bucketName)
+                .key(objectKey)
+                .contentType(contentType)
+                .build();
+        s3Client.putObject(putOb, RequestBody.fromBytes(datos));
+        return objectKey;
+    }
+
     /**
      * Genera una URL prefirmada (temporal) para visualizar/descargar el archivo.
      * Sirve tanto para MinIO (Local) como AWS S3 (Prod).
@@ -58,6 +70,15 @@ public class S3StorageService {
 
         PresignedGetObjectRequest presignedRequest = s3Presigner.presignGetObject(presignRequest);
         return presignedRequest.url().toString();
+    }
+
+    /** Descarga el contenido de un archivo (p. ej. para compararlo con otra foto). */
+    public byte[] downloadFile(String objectKey) {
+        GetObjectRequest req = GetObjectRequest.builder()
+                .bucket(bucketName)
+                .key(objectKey)
+                .build();
+        return s3Client.getObjectAsBytes(req).asByteArray();
     }
 
     /**

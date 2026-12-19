@@ -1,5 +1,7 @@
 package com.festival.infrastructure.web.controller;
 
+import com.festival.entity.Usuario;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.festival.infrastructure.fcm.FcmService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,11 +22,12 @@ public class DeviceTokenController {
 
     @Operation(summary = "Registrar token FCM del dispositivo")
     @PostMapping
-    public ResponseEntity<Map<String, String>> registrar(@RequestBody Map<String, Object> body) {
-        String usuarioId = body.get("usuarioId").toString();
+    public ResponseEntity<Map<String, String>> registrar(
+            @AuthenticationPrincipal Usuario usuario,
+            @RequestBody Map<String, Object> body) {
         String fcmToken = body.get("fcmToken").toString();
         String plataforma = body.getOrDefault("plataforma", "ANDROID").toString();
-        fcmService.registrarToken(Long.parseLong(usuarioId), fcmToken, plataforma);
+        fcmService.registrarToken(usuario.getId(), fcmToken, plataforma);
         return ResponseEntity.ok(Map.of("status", "ok"));
     }
 }

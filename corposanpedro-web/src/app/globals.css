@@ -2,6 +2,10 @@
 
 :root {
   --color-primary: #C0392B;
+  /* Barra lateral (configurable en Configuración → Empresa) */
+  --color-sidebar: #2D1B0E;
+  --color-sidebar-fin: #1A0F06;
+  --sidebar-fg: 255,255,255;
   --color-dark-brown: #5C3D1E;
   --color-gold: #F0A500;
   --color-green: #1A6B3C;
