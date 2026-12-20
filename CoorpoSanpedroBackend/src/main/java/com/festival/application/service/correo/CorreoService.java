@@ -202,6 +202,22 @@ public class CorreoService {
         return toDTO(alertas.save(a));
     }
 
+    /** Prellena con IA una alerta que no se prellenó al llegar (p. ej. Jev la tomó por seguimiento). Si falla, la devuelve igual. */
+    @Transactional
+    public AlertaCorreoDTO prellenar(Long id) {
+        AlertaCorreo a = nueva(id);
+        if (a.getPrellenado() != null) return toDTO(a);
+        CorreoEntrante c;
+        try {
+            c = buzon.mensaje(a.getGmailId());
+        } catch (Exception e) {
+            log.warn("No se pudo leer el correo de la alerta {} para prellenarla: {}", id, e.getClass().getSimpleName());
+            return toDTO(a);
+        }
+        if (enriquecedor.prellenarAhora(a, c)) return toDTO(alertas.save(a));
+        return toDTO(a);
+    }
+
     @Transactional
     public AlertaCorreoDTO marcarAtendida(Long id, Usuario u) {
         AlertaCorreo a = nueva(id);

@@ -1364,6 +1364,11 @@ export async function descartarAlerta(id: number, motivo?: string): Promise<Aler
   return yAvisar("correos", api.post(`/correo/alertas/${id}/descartar`, { motivo: motivo || null }));
 }
 
+/** Prellena con IA la solicitud de una alerta que no se prellenó al llegar. Si no se puede, devuelve la alerta igual. */
+export async function prellenarAlerta(id: number): Promise<AlertaCorreoDTO> {
+  return api.post(`/correo/alertas/${id}/prellenar`, {});
+}
+
 export async function marcarAlertaAtendida(id: number): Promise<AlertaCorreoDTO> {
   return yAvisar("correos", api.post(`/correo/alertas/${id}/atendida`, {}));
 }

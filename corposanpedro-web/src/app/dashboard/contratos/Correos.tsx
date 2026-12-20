@@ -7,7 +7,8 @@ import {
 } from "lucide-react";
 import {
   autorizarCorreo, desconectarCorreo, descartarAlerta, esSuperAdmin, fetchAlertasCorreo, fetchConexionCorreo,
-  marcarAlertaAtendida, revisarCorreo,
+  marcarAlertaAtendida,
+  prellenarAlerta, revisarCorreo,
   type AlertaCorreoDTO, type ClienteDTO, type ConexionCorreoDTO, type ContratoRequest, type IntencionCorreo,
 } from "@/lib/api";
 import { Modal, card, errorBox, inputStyle, labelStyle, primaryButton, secondaryButton, subText, tdStyle, thStyle } from "./comun";
@@ -36,6 +37,11 @@ function asuntoLimpio(asunto: string | null) {
   return (asunto ?? "").replace(/^(\s*(fwd?|re|rv|reenviar|respuesta)\s*:\s*)+/i, "").trim();
 }
 
+/** El extracto como respaldo de la descripción: sin los asteriscos de negrita del correo ni espacios de más. */
+function extractoLimpio(extracto: string | null) {
+  return (extracto ?? "").replace(/\*+/g, " ").replace(/\s+/g, " ").trim();
+}
+
 function fechaLocal(iso: string) {
   const d = new Date(iso);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -53,7 +59,7 @@ function inicialDesde(a: AlertaCorreoDTO): InicialSolicitud {
     p.valor != null && `Valor cotizado: $ ${Number(p.valor).toLocaleString("es-CO")}`,
     p.validez && `Validez de la cotización: ${p.validez}`,
   ].filter(Boolean) as string[];
-  const base = p.descripcion ?? a.extracto ?? "";
+  const base = p.descripcion ?? extractoLimpio(a.extracto);
   if (p.descripcion || extras.length) ia.push("descripcion");
   const referencia = a.referencia ?? p.referencia ?? undefined;
   if (!a.referencia && p.referencia) ia.push("referenciaCliente");
@@ -92,6 +98,21 @@ export function Correos({ clientes, onIrAClientes, onCambio, aviso, onCerrarAvis
   const [motivo, setMotivo] = useState("");
   const [confirmarDesconexion, setConfirmarDesconexion] = useState(false);
   const [resultado, setResultado] = useState<string | null>(null);
+
+  // Si la IA no prellenó la alerta al llegar (p. ej. la tomó por seguimiento), se prellena al abrir el formulario
+  async function abrirSolicitud(a: AlertaCorreoDTO) {
+    if (a.prellenado || !conexion?.iaExtraccion) { setConvertir(a); return; }
+    setOcupado(`pre-${a.id}`);
+    try {
+      const actual = await prellenarAlerta(a.id);
+      setAlertas((l) => l?.map((x) => (x.id === actual.id ? actual : x)) ?? l);
+      setConvertir(actual);
+    } catch {
+      setConvertir(a);
+    } finally {
+      setOcupado(null);
+    }
+  }
 
   const cargar = useCallback(async () => {
     setError(null);
@@ -294,8 +315,8 @@ export function Correos({ clientes, onIrAClientes, onCambio, aviso, onCerrarAvis
                               <CheckCircle2 size={14} aria-hidden /> Atendida
                             </button>
                           ) : (
-                            <button style={{ ...primaryButton, padding: "7px 12px" }} disabled={!!ocupado} onClick={() => setConvertir(a)}>
-                              Crear solicitud
+                            <button style={{ ...primaryButton, padding: "7px 12px" }} disabled={!!ocupado} onClick={() => abrirSolicitud(a)}>
+                              {ocupado === `pre-${a.id}` ? "Prellenando con IA…" : "Crear solicitud"}
                             </button>
                           )}
                           <button style={{ ...secondaryButton, padding: "7px 12px" }} disabled={!!ocupado} onClick={() => { setDescartar(a); setMotivo(""); }}>

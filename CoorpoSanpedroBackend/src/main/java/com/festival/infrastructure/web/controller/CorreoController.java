@@ -85,6 +85,12 @@ public class CorreoController {
         return ResponseEntity.ok(correoService.convertir(id, dto, usuario));
     }
 
+    @PostMapping("/alertas/{id}/prellenar")
+    @Operation(summary = "Prellenar con IA los datos de la solicitud si la alerta aún no los tiene")
+    public ResponseEntity<AlertaCorreoDTO> prellenar(@PathVariable Long id) {
+        return ResponseEntity.ok(correoService.prellenar(id));
+    }
+
     @PostMapping("/alertas/{id}/descartar")
     @Operation(summary = "Descartar una alerta")
     public ResponseEntity<AlertaCorreoDTO> descartar(@AuthenticationPrincipal Usuario usuario, @PathVariable Long id,

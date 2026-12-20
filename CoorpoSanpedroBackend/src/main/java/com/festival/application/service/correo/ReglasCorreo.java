@@ -57,8 +57,16 @@ public class ReglasCorreo {
         return r;
     }
 
+    /** Sin patrón del cliente: un código al inicio del asunto (tras RV:/Fwd:), como «SCN 2090» u «OC-4512». */
+    private static final Pattern CODIGO_INICIAL = Pattern.compile(
+            "^(?:\\s*(?:fwd?|re|rv|reenviar|respuesta)\\s*:\\s*)*([A-Z]{2,5}[ -]?\\d{3,8})\\b", Pattern.CASE_INSENSITIVE);
+
     static String referencia(Cliente cli, String asunto) {
-        if (cli.getPatronReferencia() == null || asunto == null) return null;
+        if (asunto == null) return null;
+        if (cli.getPatronReferencia() == null || cli.getPatronReferencia().isBlank()) {
+            Matcher m = CODIGO_INICIAL.matcher(asunto.strip());
+            return m.find() ? m.group(1).replaceAll("\\s+", " ").toUpperCase(Locale.ROOT) : null;
+        }
         try {
             Matcher m = Pattern.compile(cli.getPatronReferencia(), Pattern.CASE_INSENSITIVE).matcher(asunto);
             if (!m.find()) return null;

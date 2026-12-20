@@ -58,6 +58,13 @@ public class EnriquecedorIA implements EnriquecedorAlertas {
         if (prellenar && extractor.configurado()) prellenar(a, c);
     }
 
+    @Override
+    public boolean prellenarAhora(AlertaCorreo a, CorreoEntrante c) {
+        if (!extractor.configurado()) return false;
+        prellenar(a, c);
+        return a.getPrellenado() != null;
+    }
+
     private void clasificar(AlertaCorreo a, CorreoEntrante c, Coincidencia m) {
         Optional<ClasificacionCorreo> r;
         try {

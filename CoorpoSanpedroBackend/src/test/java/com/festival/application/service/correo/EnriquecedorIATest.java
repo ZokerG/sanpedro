@@ -186,4 +186,24 @@ class EnriquecedorIATest {
         assertThat((List<PlantaRef>) captor.getValue()).containsExactly(new PlantaRef(4L, "Italcol Ibagué", "Km 3 vía Picaleña"));
         assertThat(alerta.getPrellenado()).contains("\"plantaId\":4").contains("\"planta\":\"Italcol Ibagué\"");
     }
+
+    @Test
+    void prellenarAhora_ignoraLaClasificacion_yGuardaElPrellenado() {
+        alerta.setIntencion(IntencionCorreo.SEGUIMIENTO);
+        alerta.setRequiereRevision(true);
+        when(buzon.adjunto("m1", "a1")).thenReturn(new byte[]{1});
+        when(extractor.extraer(any(), anyList(), anyList())).thenReturn(Optional.of(new Prellenado("Carros para micros", null, null,
+                null, null, null, "SCN 2090", null, null, null, null)));
+        assertThat(enriquecedor.prellenarAhora(alerta, correo)).isTrue();
+        assertThat(alerta.getPrellenado()).contains("\"titulo\":\"Carros para micros\"").contains("\"referencia\":\"SCN 2090\"");
+        verify(clasificador, never()).clasificar(any(), any());
+    }
+
+    @Test
+    void prellenarAhora_sinExtractorConfigurado_noHaceNada() {
+        when(extractor.configurado()).thenReturn(false);
+        assertThat(enriquecedor.prellenarAhora(alerta, correo)).isFalse();
+        verify(extractor, never()).extraer(any(), anyList(), anyList());
+        assertThat(alerta.getPrellenado()).isNull();
+    }
 }

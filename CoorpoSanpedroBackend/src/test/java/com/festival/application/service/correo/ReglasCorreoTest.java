@@ -39,6 +39,24 @@ class ReglasCorreoTest {
     }
 
     @Test
+    void clienteSinPatron_tomaLaReferenciaDelInicioDelAsunto() {
+        Cliente sinPatron = italcol();
+        sinPatron.setPatronReferencia(null);
+        var c = correo("cristo@italcol.com", "RV: SCN 2090 CARROS PARA TRANSPORTE DE MICROS", "", List.of());
+        assertThat(reglas.evaluar(c, List.of(sinPatron), BUZON, "Solicitudes").orElseThrow().referencia()).isEqualTo("SCN 2090");
+    }
+
+    @Test
+    void clienteSinPatron_sinCodigoAlInicio_noInventaReferencia() {
+        Cliente sinPatron = italcol();
+        sinPatron.setPatronReferencia(null);
+        for (String asunto : new String[]{"Cotización de 300 bultos", "Reunión SCN 2090 mañana", "Fwd: pedido urgente"}) {
+            var c = correo("cristo@italcol.com", asunto, "", List.of());
+            assertThat(reglas.evaluar(c, List.of(sinPatron), BUZON, "Solicitudes").orElseThrow().referencia()).as(asunto).isNull();
+        }
+    }
+
+    @Test
     void referenciaSinEspacio_seNormaliza() {
         var c = correo("cristo@italcol.com", "Re: scn5667 fugas", "", List.of());
         assertThat(reglas.evaluar(c, List.of(italcol()), BUZON, "Solicitudes").orElseThrow().referencia()).isEqualTo("SCN5667");
