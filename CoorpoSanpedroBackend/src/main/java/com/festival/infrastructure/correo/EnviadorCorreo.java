@@ -36,6 +36,14 @@ public class EnviadorCorreo {
         this.correo = correo;
         this.remitente = remitente == null ? "" : remitente.strip();
         this.remitenteNombre = remitenteNombre == null ? "" : remitenteNombre.strip();
+        if (this.remitente.isEmpty()) log.warn("Correo saliente sin remitente: falta MAIL_FROM");
+        else if (!remitenteValido(this.remitente)) log.warn("Correo saliente: el remitente configurado no es una dirección válida ({})", Trazas.correo(this.remitente));
+        else log.info("Correo saliente: remitente={}", Trazas.correo(this.remitente));
+    }
+
+    /** Dirección de correo bien formada (sin llaves, espacios ni caracteres sobrantes). */
+    static boolean remitenteValido(String direccion) {
+        return direccion != null && direccion.matches("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
     }
 
     public boolean disponible() {
@@ -64,10 +72,27 @@ public class EnviadorCorreo {
             }
             sender.send(mime);
         } catch (Exception ex) {
-            log.warn("No se pudo enviar un aviso a {}: {}", Trazas.correo(destino), ex.getClass().getSimpleName());
+            log.warn("No se pudo enviar un aviso a {}: {}", Trazas.correo(destino), motivo(ex));
             throw new IllegalStateException("No se pudo enviar el correo. Revisa la configuración SMTP o intenta de nuevo más tarde.");
         }
         log.info("Aviso enviado a {}", Trazas.correo(destino));
+    }
+
+    private static final java.util.regex.Pattern CORREO =
+            java.util.regex.Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
+
+    /** Para el log: la excepción más interna y la respuesta del servidor SMTP (con su código), sin direcciones de correo. */
+    static String motivo(Throwable ex) {
+        Throwable raiz = ex;
+        if (ex instanceof org.springframework.mail.MailSendException m && !m.getFailedMessages().isEmpty()) {
+            raiz = m.getFailedMessages().values().iterator().next();
+        }
+        while (raiz.getCause() != null && raiz.getCause() != raiz) raiz = raiz.getCause();
+        String texto = raiz.getMessage() == null ? "" : raiz.getMessage().replaceAll("\\s+", " ").strip();
+        texto = CORREO.matcher(texto).replaceAll("<correo>");
+        if (texto.length() > 200) texto = texto.substring(0, 200) + "…";
+        String r = (raiz == ex ? "" : ex.getClass().getSimpleName() + " → ") + raiz.getClass().getSimpleName();
+        return texto.isEmpty() ? r : r + ": " + texto;
     }
 
     private Optional<ConfiguracionEmpresaService.Logo> logo() {
