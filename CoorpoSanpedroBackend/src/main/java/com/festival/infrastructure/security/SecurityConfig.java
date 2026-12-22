@@ -71,7 +71,7 @@ public class SecurityConfig {
 
                         // Cualquier usuario autenticado
                         .requestMatchers(HttpMethod.GET, "/api/noticias/**").authenticated()
-                        .requestMatchers("/api/cuenta/**", "/api/device-tokens").authenticated()
+                        .requestMatchers("/api/cuenta/**").authenticated()
 
                         // App de la encargada de planta: su planta y el registro de asistencia con foto
                         .requestMatchers("/api/encargado/**").hasRole(Roles.ENCARGADO_PLANTA)

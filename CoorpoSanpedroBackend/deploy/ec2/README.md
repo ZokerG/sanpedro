@@ -79,7 +79,6 @@ cd ~/orbytek && chmod 600 .env && nano .env
 | `JWT_SECRET` | **Nuevo**: `openssl rand -base64 48` |
 | `CORS_ORIGENES` / `APP_WEB_URL` | La URL de la web en Amplify, p. ej. `https://main.d1abc.amplifyapp.com` |
 | `LOG_LEVEL_APP` | `INFO` |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | El JSON en una sola línea (`jq -c . cuenta.json`) |
 | `MAIL_*`, `S3_*`, `GMAIL_*`, `CORREO_CIFRADO_LLAVE`, `OPENROUTER_API_KEY` | Los de producción |
 | `HIK_HABILITADO` | `false` (ver “Lector de huella”) |
 

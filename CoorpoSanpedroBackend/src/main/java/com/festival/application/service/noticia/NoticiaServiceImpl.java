@@ -7,7 +7,6 @@ import com.festival.entity.Noticia;
 import com.festival.entity.Usuario;
 import com.festival.infrastructure.persistence.repository.NoticiaRepository;
 import com.festival.infrastructure.persistence.repository.UsuarioRepository;
-import com.festival.infrastructure.fcm.FcmService;
 import com.festival.infrastructure.s3.S3StorageService;
 import com.festival.infrastructure.web.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +28,6 @@ public class NoticiaServiceImpl implements NoticiaUseCase {
     private final NoticiaRepository noticiaRepository;
     private final UsuarioRepository usuarioRepository;
     private final S3StorageService s3StorageService;
-    private final FcmService fcmService;
 
     @Override
     @Transactional
@@ -54,15 +52,7 @@ public class NoticiaServiceImpl implements NoticiaUseCase {
             }
         }
 
-        Noticia saved = noticiaRepository.save(noticia);
-
-        fcmService.enviarATodos(
-            "Nuevo anuncio: " + dto.getTitulo(),
-            dto.getContenido().length() > 100 ? dto.getContenido().substring(0, 100) + "..." : dto.getContenido(),
-            java.util.Map.of("tipo", "noticia", "noticiaId", saved.getId().toString())
-        );
-
-        return toResponseDTO(saved);
+        return toResponseDTO(noticiaRepository.save(noticia));
     }
 
     @Override
