@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { fetchPersonalOpciones, type OpcionPersonal } from "@/lib/api";
+import { fetchPersonalOpciones, fetchTiposPersonal, type OpcionPersonal } from "@/lib/api";
 
 /**
  * Responsable del contrato: personal de oficina (tipo Administrativo); la lista solo trae nombre y cargo. Guarda el nombre, como antes;
  * si el contrato ya tenía un responsable que no está en la lista (texto anterior o persona inactiva), se conserva.
+ * El tipo sale del catálogo de Configuración → Tipos de personal, buscado por su nombre.
  */
+const TIPO_RESPONSABLE = "administrativo";
+
 export function SelectorResponsable({
   value, onChange, style, id,
 }: {
@@ -18,7 +21,11 @@ export function SelectorResponsable({
   const [personas, setPersonas] = useState<OpcionPersonal[] | null>(null);
 
   useEffect(() => {
-    fetchPersonalOpciones("ADMINISTRATIVO")
+    fetchTiposPersonal()
+      .then((tipos) => {
+        const tipo = tipos.find((t) => t.nombre.trim().toLowerCase() === TIPO_RESPONSABLE);
+        return tipo ? fetchPersonalOpciones(tipo.id) : [];
+      })
       .then((l) => setPersonas([...l].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))))
       .catch(() => setPersonas([]));
   }, []);

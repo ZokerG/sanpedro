@@ -1,7 +1,6 @@
 package com.festival.application.dto.personal;
 
 import com.festival.entity.TipoDocumento;
-import com.festival.entity.TipoPersonal;
 import lombok.Data;
 
 import java.time.LocalDate;
@@ -27,7 +26,8 @@ public class PerfilResponseDTO {
     private String arl;
 
     // Laboral
-    private TipoPersonal tipoPersonal;
+    /** Nombre del tipo de personal (del catálogo). */
+    private String tipoPersonal;
     private String cargoNombre;
     private String plantaNombre;
     private String areaNombre;

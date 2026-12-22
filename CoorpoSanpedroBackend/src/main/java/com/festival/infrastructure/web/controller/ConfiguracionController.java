@@ -26,6 +26,7 @@ public class ConfiguracionController {
 
     private final ConfiguracionEmpresaService empresa;
     private final CargoService cargos;
+    private final com.festival.application.service.configuracion.TipoPersonalService tiposPersonal;
     private final com.festival.application.service.configuracion.PermisosService permisos;
 
     // ─── Marca (pública: la usa el login) ───
@@ -94,6 +95,32 @@ public class ConfiguracionController {
     @Operation(summary = "Activa o desactiva el cargo (no se quita a quienes ya lo tienen)")
     public ResponseEntity<CargoDTO> cambiarActivo(@AuthenticationPrincipal Usuario usuario, @PathVariable Long id) {
         return ResponseEntity.ok(cargos.cambiarActivo(id, usuario));
+    }
+
+    // ─── Tipos de personal ───
+
+    @GetMapping("/tipos-personal")
+    @Operation(summary = "Tipos de personal (lectura para cualquier usuario del panel: lo usa el formulario de trabajadores)")
+    public ResponseEntity<List<TipoPersonalDTO>> tiposPersonal() {
+        return ResponseEntity.ok(tiposPersonal.listar());
+    }
+
+    @PostMapping("/tipos-personal")
+    public ResponseEntity<TipoPersonalDTO> crearTipoPersonal(@AuthenticationPrincipal Usuario usuario,
+                                                             @RequestBody TipoPersonalRequestDTO dto) {
+        return ResponseEntity.ok(tiposPersonal.crear(dto, usuario));
+    }
+
+    @PutMapping("/tipos-personal/{id}")
+    public ResponseEntity<TipoPersonalDTO> actualizarTipoPersonal(@AuthenticationPrincipal Usuario usuario, @PathVariable Long id,
+                                                                  @RequestBody TipoPersonalRequestDTO dto) {
+        return ResponseEntity.ok(tiposPersonal.actualizar(id, dto, usuario));
+    }
+
+    @PatchMapping("/tipos-personal/{id}/activo")
+    @Operation(summary = "Activa o desactiva el tipo de personal (no se quita a quienes ya lo tienen)")
+    public ResponseEntity<TipoPersonalDTO> cambiarActivoTipoPersonal(@AuthenticationPrincipal Usuario usuario, @PathVariable Long id) {
+        return ResponseEntity.ok(tiposPersonal.cambiarActivo(id, usuario));
     }
 
     // ─── Permisos (solo super administrador: SecurityConfig) ───

@@ -10,6 +10,7 @@ import com.festival.application.usecase.biometria.BiometriaUseCase;
 import com.festival.application.usecase.personal.PersonalUseCase;
 import com.festival.entity.*;
 import com.festival.infrastructure.persistence.repository.AreaRepository;
+import com.festival.infrastructure.persistence.repository.TipoPersonalRepository;
 import com.festival.infrastructure.persistence.repository.BancoRepository;
 import com.festival.infrastructure.persistence.repository.DocumentoPersonalRepository;
 import com.festival.infrastructure.persistence.repository.PersonalRepository;
@@ -39,6 +40,7 @@ public class PersonalServiceImpl implements PersonalUseCase {
     private final UsuarioRepository usuarioRepository;
     private final BancoRepository bancoRepository;
     private final TipoCuentaBancariaRepository tipoCuentaBancariaRepository;
+    private final TipoPersonalRepository tipoPersonalRepository;
     private final PlantaRepository plantaRepository;
     private final AreaRepository areaRepository;
     private final TurnoRepository turnoRepository;
@@ -140,8 +142,8 @@ public class PersonalServiceImpl implements PersonalUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public List<PersonalResponseDTO> obtenerPorTipo(TipoPersonal tipoPersonal) {
-        return personalRepository.findByTipoPersonal(tipoPersonal).stream()
+    public List<PersonalResponseDTO> obtenerPorTipo(Long tipoPersonalId) {
+        return personalRepository.findByTipoPersonal_Id(tipoPersonalId).stream()
                 .map(this::mapToDTO).collect(Collectors.toList());
     }
 
@@ -205,7 +207,8 @@ public class PersonalServiceImpl implements PersonalUseCase {
         entity.setNumeroCuenta(dto.getNumeroCuenta());
 
         // Clasificación
-        entity.setTipoPersonal(dto.getTipoPersonal());
+        entity.setTipoPersonal(tipoPersonalRepository.findById(dto.getTipoPersonalId())
+                .orElseThrow(() -> new ResourceNotFoundException("Tipo de personal no encontrado con ID: " + dto.getTipoPersonalId())));
 
         // Planta, área y turno: el área y el turno deben pertenecer a la planta
         Planta planta = plantaRepository.findById(dto.getPlantaId())
@@ -269,7 +272,10 @@ public class PersonalServiceImpl implements PersonalUseCase {
         dto.setNumeroCuenta(entity.getNumeroCuenta());
 
         // Clasificación y acreditación
-        dto.setTipoPersonal(entity.getTipoPersonal());
+        if (entity.getTipoPersonal() != null) {
+            dto.setTipoPersonalId(entity.getTipoPersonal().getId());
+            dto.setTipoPersonalNombre(entity.getTipoPersonal().getNombre());
+        }
         dto.setCodigoQr(entity.getCodigoQr());
         if (entity.getPlanta() != null) {
             dto.setPlantaId(entity.getPlanta().getId());
@@ -318,7 +324,7 @@ public class PersonalServiceImpl implements PersonalUseCase {
         dto.setFechaNacimiento(p.getFechaNacimiento());
         dto.setDireccion(p.getDireccion());
         dto.setArl(p.getArl());
-        dto.setTipoPersonal(p.getTipoPersonal());
+        if (p.getTipoPersonal() != null) dto.setTipoPersonal(p.getTipoPersonal().getNombre());
         if (p.getPlanta() != null) dto.setPlantaNombre(p.getPlanta().getNombre());
         if (p.getArea() != null) dto.setAreaNombre(p.getArea().getNombre());
         if (p.getTurno() != null) {

@@ -1,7 +1,6 @@
 package com.festival.application.dto.personal;
 
 import com.festival.entity.TipoDocumento;
-import com.festival.entity.TipoPersonal;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -56,7 +55,7 @@ public class PersonalRequestDTO {
 
     // ─── Clasificación (obligatorio) ──────────────────────────
     @NotNull(message = "El tipo de personal es obligatorio")
-    private TipoPersonal tipoPersonal;
+    private Long tipoPersonalId;
 
     @NotNull(message = "El cargo (rol) es obligatorio")
     private Long cargoId;

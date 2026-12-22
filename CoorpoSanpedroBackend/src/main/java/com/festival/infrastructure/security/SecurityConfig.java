@@ -79,10 +79,12 @@ public class SecurityConfig {
                         // ─── Panel por módulos (perfil de acceso; el super administrador los tiene todos) ───
                         // Catálogos que usan los formularios de varios módulos: cualquier usuario del panel, solo lectura
                         .requestMatchers(HttpMethod.GET, "/api/plantas", "/api/plantas/*/areas", "/api/plantas/*/turnos",
-                                "/api/bancos/**", "/api/tipos-cuenta-bancaria/**", "/api/roles/**", "/api/personal/opciones")
+                                "/api/bancos/**", "/api/tipos-cuenta-bancaria/**", "/api/roles/**", "/api/personal/opciones",
+                                "/api/configuracion/tipos-personal")
                                 .hasAuthority(Roles.PANEL)
                         // Configuración (empresa y cargos); la marca pública y los permisos ya se resolvieron arriba
-                        .requestMatchers("/api/configuracion/empresa/**", "/api/configuracion/cargos/**", "/api/configuracion/lectores/**")
+                        .requestMatchers("/api/configuracion/empresa/**", "/api/configuracion/cargos/**", "/api/configuracion/lectores/**",
+                                "/api/configuracion/tipos-personal/**")
                                 .hasAuthority(Roles.modulo(ModuloPanel.CONFIGURACION))
                         .requestMatchers("/api/asistencia/**").hasAuthority(Roles.modulo(ModuloPanel.ASISTENCIA))
                         .requestMatchers("/api/programacion/**").hasAuthority(Roles.modulo(ModuloPanel.PROGRAMACION))

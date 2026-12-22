@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Building2, BriefcaseBusiness, KeyRound, Fingerprint } from "lucide-react";
+import { Building2, BriefcaseBusiness, KeyRound, Fingerprint, Users } from "lucide-react";
 import { esSuperAdmin } from "@/lib/api";
 import { Empresa } from "./Empresa";
 import { Cargos } from "./Cargos";
+import { TiposPersonal } from "./TiposPersonal";
 import { Permisos } from "./Permisos";
 import { Lectores } from "./Lectores";
 
-type Tab = "empresa" | "cargos" | "lector" | "permisos";
+type Tab = "empresa" | "cargos" | "tipos" | "lector" | "permisos";
 
 export default function ConfiguracionPage() {
   const [tab, setTabState] = useState<Tab>("empresa");
@@ -16,7 +17,7 @@ export default function ConfiguracionPage() {
 
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get("tab");
-    if (t === "empresa" || t === "cargos" || t === "lector" || (t === "permisos" && editable)) setTabState(t);
+    if (t === "empresa" || t === "cargos" || t === "tipos" || t === "lector" || (t === "permisos" && editable)) setTabState(t);
   }, [editable]);
 
   function setTab(t: Tab) {
@@ -31,7 +32,7 @@ export default function ConfiguracionPage() {
       <div style={{ marginBottom: 20 }}>
         <h1 style={{ fontSize: 24, fontWeight: 700, color: "var(--color-dark-brown)" }}>Configuración</h1>
         <p style={{ fontSize: 14, color: "var(--color-gray)", marginTop: 4 }}>
-          Identificación y marca de la empresa, cargos del personal, lector de huella{editable && " y permisos de acceso al panel"}
+          Identificación y marca de la empresa, cargos y tipos de personal, lector de huella{editable && " y permisos de acceso al panel"}
           {!editable && " · Solo el super administrador puede hacer cambios"}
         </p>
       </div>
@@ -40,6 +41,7 @@ export default function ConfiguracionPage() {
         {([
           ["empresa", "Empresa", <Building2 key="e" size={15} aria-hidden />],
           ["cargos", "Cargos", <BriefcaseBusiness key="c" size={15} aria-hidden />],
+          ["tipos", "Tipos de personal", <Users key="t" size={15} aria-hidden />],
           ["lector", "Lector de huella", <Fingerprint key="l" size={15} aria-hidden />],
           ...(editable ? [["permisos", "Permisos", <KeyRound key="p" size={15} aria-hidden />] as const] : []),
         ] as const)
@@ -56,6 +58,7 @@ export default function ConfiguracionPage() {
       </div>
 
       {tab === "empresa" ? <Empresa editable={editable} /> : tab === "cargos" ? <Cargos editable={editable} />
+        : tab === "tipos" ? <TiposPersonal editable={editable} />
         : tab === "lector" ? <Lectores editable={editable} /> : editable ? <Permisos /> : null}
     </div>
   );

@@ -11,7 +11,6 @@ import com.festival.application.dto.personal.PerfilResponseDTO;
 import com.festival.application.dto.personal.PersonalRequestDTO;
 import com.festival.application.dto.personal.PersonalResponseDTO;
 import com.festival.application.usecase.personal.PersonalUseCase;
-import com.festival.entity.TipoPersonal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -37,7 +36,7 @@ public class PersonalController {
 
     @GetMapping
     public ResponseEntity<List<PersonalResponseDTO>> obtenerTodos(
-            @RequestParam(required = false) TipoPersonal tipo) {
+            @RequestParam(required = false) Long tipo) {
         if (tipo != null) {
             return ResponseEntity.ok(personalUseCase.obtenerPorTipo(tipo));
         }
@@ -48,7 +47,7 @@ public class PersonalController {
     @io.swagger.v3.oas.annotations.Operation(summary = "Personal activo para listas de selección (solo id, nombre y cargo). "
             + "Disponible para cualquier usuario del panel")
     public ResponseEntity<List<com.festival.application.dto.personal.OpcionPersonalDTO>> opciones(
-            @RequestParam(required = false) TipoPersonal tipo) {
+            @RequestParam(required = false) Long tipo) {
         List<PersonalResponseDTO> lista = tipo != null ? personalUseCase.obtenerPorTipo(tipo) : personalUseCase.obtenerTodos();
         // (PersonalResponseDTO.activo indica documentos completos, no si la persona sigue en la empresa: no se filtra)
         return ResponseEntity.ok(lista.stream()

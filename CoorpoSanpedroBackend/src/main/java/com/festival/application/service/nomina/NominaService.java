@@ -531,7 +531,7 @@ public class NominaService {
     private static PagoTrabajadorDTO pago(Personal p) {
         return new PagoTrabajadorDTO(p.getId(), p.getNombreCompleto(), p.getNumeroDocumento(),
                 p.getCargo() != null ? p.getCargo().getNombre() : null, p.getPlanta() != null ? p.getPlanta().getNombre() : null,
-                p.getTipoPersonal() != null ? p.getTipoPersonal().name() : null,
+                p.getTipoPersonal() != null ? p.getTipoPersonal().getNombre() : null,
                 p.getFormaPagoNomina(), p.getValorPago(), p.getValorHoraExtra());
     }
 

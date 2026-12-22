@@ -19,6 +19,8 @@ import {
   fetchBancos,
   fetchTiposCuenta,
   fetchRoles,
+  fetchTiposPersonal,
+  type TipoPersonalDTO,
   fetchPlantas,
   fetchAreas,
   fetchTurnos,
@@ -49,14 +51,6 @@ const TIPO_DOCUMENTO = {
   NIT: "NIT",
 } as const;
 
-const TIPO_PERSONAL = {
-  OPERARIO: "Operario",
-  SUPERVISOR: "Supervisor",
-  MANTENIMIENTO: "Mantenimiento",
-  CALIDAD: "Calidad",
-  ADMINISTRATIVO: "Administrativo",
-} as const;
-
 const ROLES_DE_SISTEMA = ["SUPER_ADMIN", "ADMIN_LOGISTICA", "ADMIN_PRENSA", "ADMIN_ADMINISTRATIVO", "TRABAJADOR", "ENCARGADO_PLANTA"];
 
 const TALLAS_CAMISA = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
@@ -85,6 +79,7 @@ export default function TrabajadoresPage() {
   const [bancos, setBancos] = useState<BancoDTO[]>([]);
   const [tiposCuenta, setTiposCuenta] = useState<TipoCuentaDTO[]>([]);
   const [roles, setRoles] = useState<RolDTO[]>([]);
+  const [tiposPersonal, setTiposPersonal] = useState<TipoPersonalDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -107,12 +102,13 @@ export default function TrabajadoresPage() {
     setLoading(true);
     setError(null);
     try {
-      const [p, b, t, r, pl] = await Promise.all([fetchPersonal(), fetchBancos(), fetchTiposCuenta(), fetchRoles(), fetchPlantas()]);
+      const [p, b, t, r, pl, tp] = await Promise.all([fetchPersonal(), fetchBancos(), fetchTiposCuenta(), fetchRoles(), fetchPlantas(), fetchTiposPersonal()]);
       setPersonal(p);
       setBancos(b.filter((x) => x.activo));
       setTiposCuenta(t.filter((x) => x.activo));
       setRoles(r);
       setPlantas(pl);
+      setTiposPersonal(tp);
     } catch (e) {
       setError(mensaje(e, "No se pudieron cargar los trabajadores."));
     } finally {
@@ -135,7 +131,7 @@ export default function TrabajadoresPage() {
     const t = q.trim().toLowerCase();
     return personal
       .filter((p) => estado === "TODOS" || (estado === "ACTIVOS" ? p.activo : !p.activo))
-      .filter((p) => !tipo || p.tipoPersonal === tipo)
+      .filter((p) => !tipo || String(p.tipoPersonalId) === tipo)
       .filter((p) => !plantaFiltro || (plantaFiltro === "SIN" ? p.plantaId == null : String(p.plantaId) === plantaFiltro))
       .filter((p) =>
         situacion === "TODAS" ||
@@ -222,7 +218,7 @@ export default function TrabajadoresPage() {
           </div>
           <select className={s.input} style={{ width: "auto", minWidth: 150 }} value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Filtrar por tipo">
             <option value="">Todos los tipos</option>
-            {Object.entries(TIPO_PERSONAL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {tiposPersonal.map((tp) => <option key={tp.id} value={tp.id}>{tp.nombre}</option>)}
           </select>
           <select className={s.input} style={{ width: "auto", minWidth: 160 }} value={plantaFiltro} onChange={(e) => setPlantaFiltro(e.target.value)} aria-label="Filtrar por planta">
             <option value="">Todas las plantas</option>
@@ -295,7 +291,7 @@ export default function TrabajadoresPage() {
                               {p.nombreCompleto}
                             </button>
                             <div className={s.listSub} style={{ fontSize: 12 }}>
-                              {p.cargoNombre ? nombreBonito(p.cargoNombre) : "Sin cargo"} · {TIPO_PERSONAL[p.tipoPersonal as keyof typeof TIPO_PERSONAL] ?? p.tipoPersonal}
+                              {p.cargoNombre ? nombreBonito(p.cargoNombre) : "Sin cargo"} · {p.tipoPersonalNombre ?? "Sin tipo"}
                             </div>
                           </div>
                         </div>
@@ -354,6 +350,7 @@ export default function TrabajadoresPage() {
           bancos={bancos}
           tiposCuenta={tiposCuenta}
           roles={roles}
+          tiposPersonal={tiposPersonal}
           onClose={() => setFormulario(null)}
           onGuardado={async (nuevo) => {
             setFormulario(null);
@@ -469,7 +466,7 @@ function Ficha({ p, onClose, onEditar, onMover, onClave, onBiometria, onDesactiv
   return (
     <Drawer
       titulo={p.nombreCompleto}
-      subtitulo={`${p.cargoNombre ? nombreBonito(p.cargoNombre) : "Sin cargo"} · ${TIPO_PERSONAL[p.tipoPersonal as keyof typeof TIPO_PERSONAL] ?? p.tipoPersonal}`}
+      subtitulo={`${p.cargoNombre ? nombreBonito(p.cargoNombre) : "Sin cargo"} · ${p.tipoPersonalNombre ?? "Sin tipo"}`}
       ancho={560}
       onClose={onClose}
       cabecera={
@@ -552,12 +549,13 @@ function Ficha({ p, onClose, onEditar, onMover, onClave, onBiometria, onDesactiv
 
 // ─── Crear / editar ─────────────────────────────────────────────────────────
 
-function FormularioTrabajador({ trabajador, plantas, bancos, tiposCuenta, roles, onClose, onGuardado }: {
+function FormularioTrabajador({ trabajador, plantas, bancos, tiposCuenta, roles, tiposPersonal, onClose, onGuardado }: {
   trabajador: PersonalResponse | null;
   plantas: PlantaDTO[];
   bancos: BancoDTO[];
   tiposCuenta: TipoCuentaDTO[];
   roles: RolDTO[];
+  tiposPersonal: TipoPersonalDTO[];
   onClose: () => void;
   onGuardado: (nuevo: boolean) => void;
 }) {
@@ -569,13 +567,14 @@ function FormularioTrabajador({ trabajador, plantas, bancos, tiposCuenta, roles,
     tipoDocumento: t?.tipoDocumento ?? "CEDULA_CIUDADANIA", numeroDocumento: t?.numeroDocumento ?? "",
     email: t?.email ?? "", telefono: t?.telefono ?? "", fechaNacimiento: t?.fechaNacimiento ?? "",
     direccion: t?.direccion ?? "", arl: t?.arl ?? "",
-    numeroCuenta: t?.numeroCuenta ?? "", tipoPersonal: t?.tipoPersonal ?? "OPERARIO",
+    numeroCuenta: t?.numeroCuenta ?? "",
     tallaCamisa: t?.tallaCamisa ?? "", tallaPantalon: t?.tallaPantalon ?? "", tallaCalzado: t?.tallaCalzado ?? "",
     password: "",
   });
   const [bancoId, setBancoId] = useState<number | "">(t?.bancoId ?? "");
   const [tipoCuentaId, setTipoCuentaId] = useState<number | "">(t?.tipoCuentaBancariaId ?? "");
   const [cargoId, setCargoId] = useState<number | "">(t?.cargoId ?? "");
+  const [tipoPersonalId, setTipoPersonalId] = useState<number | "">(t?.tipoPersonalId ?? "");
   const [plantaId, setPlantaId] = useState<number | "">(t?.plantaId ?? (activas.length === 1 ? activas[0].id : ""));
   const [areaId, setAreaId] = useState<number | "">(t?.areaId ?? "");
   const [turnoId, setTurnoId] = useState<number | "">(t?.turnoId ?? "");
@@ -616,7 +615,7 @@ function FormularioTrabajador({ trabajador, plantas, bancos, tiposCuenta, roles,
       email: f.email.trim(), telefono: f.telefono.trim(), fechaNacimiento: f.fechaNacimiento,
       direccion: f.direccion.trim(), arl: f.arl.trim(),
       bancoId: bancoId as number, tipoCuentaBancariaId: tipoCuentaId as number, numeroCuenta: f.numeroCuenta.trim(),
-      tipoPersonal: f.tipoPersonal, cargoId: cargoId as number, plantaId: plantaId as number, areaId: areaId as number,
+      tipoPersonalId: tipoPersonalId as number, cargoId: cargoId as number, plantaId: plantaId as number, areaId: areaId as number,
     };
     if (f.segundoNombre.trim()) data.segundoNombre = f.segundoNombre.trim();
     if (f.segundoApellido.trim()) data.segundoApellido = f.segundoApellido.trim();
@@ -641,6 +640,8 @@ function FormularioTrabajador({ trabajador, plantas, bancos, tiposCuenta, roles,
     </h3>
   );
   const cargos = roles.filter((r) => !ROLES_DE_SISTEMA.includes(r.nombre));
+  // Solo los activos, más el que ya tenga el trabajador aunque se haya desactivado
+  const tiposDisponibles = tiposPersonal.filter((tp) => tp.activo || tp.id === t?.tipoPersonalId);
 
   return (
     <Drawer
@@ -704,8 +705,9 @@ function FormularioTrabajador({ trabajador, plantas, bancos, tiposCuenta, roles,
           <datalist id="arls">{["SURA", "Positiva", "Colmena", "Bolívar", "Axa Colpatria", "Liberty", "Equidad", "Alfa"].map((a) => <option key={a} value={a} />)}</datalist>
         </Campo>
         <Campo label="Tipo de personal" requerido htmlFor="tr-tp">
-          <select id="tr-tp" className={s.input} value={f.tipoPersonal} onChange={set("tipoPersonal")}>
-            {Object.entries(TIPO_PERSONAL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <select id="tr-tp" className={s.input} value={tipoPersonalId} onChange={(e) => setTipoPersonalId(e.target.value ? Number(e.target.value) : "")} required>
+            <option value="">Elige el tipo</option>
+            {tiposDisponibles.map((tp) => <option key={tp.id} value={tp.id}>{tp.nombre}{tp.activo ? "" : " (inactivo)"}</option>)}
           </select>
         </Campo>
         <Campo label="Cargo" requerido htmlFor="tr-cg">

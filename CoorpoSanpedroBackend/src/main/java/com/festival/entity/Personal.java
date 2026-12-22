@@ -82,8 +82,9 @@ public class Personal extends BaseEntity {
     private String numeroCuenta;
 
     // ─── Clasificación Organizacional ─────────────────────
-    @Enumerated(EnumType.STRING)
-    @Column(name = "tipo_personal", nullable = false, length = 50)
+    /** Catálogo configurable (Configuración → Tipos de personal). Obligatorio al crear o editar. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tipo_personal_id")
     private TipoPersonal tipoPersonal;
 
     /**

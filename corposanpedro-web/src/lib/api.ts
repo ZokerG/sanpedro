@@ -168,7 +168,8 @@ export interface PersonalResponse {
   tipoCuentaBancariaId: number;
   tipoCuentaBancariaNombre: string;
   numeroCuenta: string;
-  tipoPersonal: string;
+  tipoPersonalId: number | null;
+  tipoPersonalNombre: string | null;
   cargoId: number;
   cargoNombre: string;
   /** Perfil de acceso al panel (null = sin acceso). */
@@ -229,7 +230,7 @@ export interface PersonalRequest {
   bancoId: number;
   tipoCuentaBancariaId: number;
   numeroCuenta: string;
-  tipoPersonal: string;
+  tipoPersonalId: number;
   cargoId: number;
   plantaId: number;
   areaId: number;
@@ -245,8 +246,8 @@ export async function fetchPersonal(): Promise<PersonalResponse[]> {
   return api.get("/personal");
 }
 
-export async function fetchPersonalPorTipo(tipo: string): Promise<PersonalResponse[]> {
-  return api.get(`/personal?tipo=${encodeURIComponent(tipo)}`);
+export async function fetchPersonalPorTipo(tipoPersonalId: number): Promise<PersonalResponse[]> {
+  return api.get(`/personal?tipo=${tipoPersonalId}`);
 }
 
 export async function fetchPersonalById(id: number): Promise<PersonalResponse> {
@@ -1441,6 +1442,25 @@ export async function cambiarActivoCargo(id: number): Promise<CargoDTO> {
   return api.patch(`/configuracion/cargos/${id}/activo`, {});
 }
 
+/** Tipo de personal (catálogo configurable; mismo formato que los cargos). */
+export type TipoPersonalDTO = CargoDTO;
+
+export async function fetchTiposPersonal(): Promise<TipoPersonalDTO[]> {
+  return api.get("/configuracion/tipos-personal");
+}
+
+export async function crearTipoPersonal(data: { nombre: string; descripcion?: string }): Promise<TipoPersonalDTO> {
+  return api.post("/configuracion/tipos-personal", data);
+}
+
+export async function actualizarTipoPersonal(id: number, data: { nombre: string; descripcion?: string }): Promise<TipoPersonalDTO> {
+  return api.put(`/configuracion/tipos-personal/${id}`, data);
+}
+
+export async function cambiarActivoTipoPersonal(id: number): Promise<TipoPersonalDTO> {
+  return api.patch(`/configuracion/tipos-personal/${id}/activo`, {});
+}
+
 // ─── Permisos por módulo (perfiles de acceso) ────────────────────────────────
 
 export type ModuloPanel = "ASISTENCIA" | "TRABAJADORES" | "PLANTAS" | "PROGRAMACION" | "CONTRATOS" | "FINANZAS" | "NOMINA" | "CONFIGURACION";
@@ -1523,8 +1543,8 @@ export interface OpcionPersonal {
   cargo: string | null;
 }
 
-export async function fetchPersonalOpciones(tipo?: string): Promise<OpcionPersonal[]> {
-  return api.get(`/personal/opciones${tipo ? `?tipo=${encodeURIComponent(tipo)}` : ""}`);
+export async function fetchPersonalOpciones(tipoPersonalId?: number): Promise<OpcionPersonal[]> {
+  return api.get(`/personal/opciones${tipoPersonalId ? `?tipo=${tipoPersonalId}` : ""}`);
 }
 
 // ─── Balance general y cobros a clientes ─────────────────────────────────────

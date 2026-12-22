@@ -1,7 +1,6 @@
 package com.festival.application.dto.personal;
 
 import com.festival.entity.TipoDocumento;
-import com.festival.entity.TipoPersonal;
 import lombok.Data;
 
 import java.time.LocalDate;
@@ -32,7 +31,8 @@ public class PersonalResponseDTO {
     private String numeroCuenta;
 
     // Clasificación
-    private TipoPersonal tipoPersonal;
+    private Long tipoPersonalId;
+    private String tipoPersonalNombre;
     private Long cargoId;
     private String cargoNombre;
     /** Perfil de acceso al panel (solo lectura aquí; se asigna en Configuración → Permisos). */
