@@ -1,360 +1,396 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:signature/signature.dart';
+import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/widgets/boton_principal.dart';
+import '../../core/widgets/campo_texto.dart';
+import '../../core/widgets/hoja.dart';
+import '../../core/widgets/ruta_app.dart';
 import '../../models/planta_hoy.dart';
 import '../../services/api_client.dart';
+import '../../services/biometria_service.dart';
 import '../../state/app_state.dart';
 import '../captura/captura_rostro_screen.dart';
 
-/// Registro facial de un trabajador: autorización firmada (Ley 1581) y fotos de referencia.
-/// Devuelve `true` con `Navigator.pop` si se registró algo (autorización o negativa).
-class RegistroFacialScreen extends StatefulWidget {
-  final TrabajadorPlanta trabajador;
-  const RegistroFacialScreen({super.key, required this.trabajador, required this.plantaId});
+const _fotosRequeridas = 3;
 
-  /// Planta en la que está la encargada.
-  final int plantaId;
-
-  @override
-  State<RegistroFacialScreen> createState() => _RegistroFacialScreenState();
+/// Registro facial de un trabajador en una hoja de tres páginas: autorización (Ley 1581),
+/// firma y fotos de referencia. Devuelve `true` si se registró algo (autorización o negativa).
+Future<bool?> mostrarRegistroFacial(
+  BuildContext context, {
+  required int plantaId,
+  required TrabajadorPlanta trabajador,
+}) {
+  final r = _Registro(AppState.of(context).biometriaService, plantaId, trabajador)..cargarTexto();
+  return mostrarHojaPaginas<bool>(
+    context,
+    cerrable: false, // un toque afuera no debe borrar la firma ni las fotos
+    paginas: (ctx, pagina) => [
+      _paginaAutorizacion(ctx, r, pagina),
+      _paginaFirma(ctx, r, pagina),
+      _paginaFotos(ctx, r, pagina),
+    ],
+  ).whenComplete(r.dispose);
 }
 
-enum _Paso { autorizacion, firma, fotos }
+/// Estado compartido entre las tres páginas.
+class _Registro extends ChangeNotifier {
+  final BiometriaService servicio;
+  final int plantaId;
+  final TrabajadorPlanta trabajador;
 
-class _RegistroFacialScreenState extends State<RegistroFacialScreen> {
-  static const _fotosRequeridas = 3;
-  static const _fotosMinimas = 3;
+  _Registro(this.servicio, this.plantaId, this.trabajador);
 
-  _Paso _paso = _Paso.autorizacion;
-  String? _texto;
-  String? _errorTexto;
-  bool _enviando = false;
+  String? texto;
+  String? errorTexto;
+  String? error; // del envío, se muestra en la hoja
+  bool enviando = false;
+  final firma = SignatureController(penStrokeWidth: 3, penColor: Colors.black, exportBackgroundColor: Colors.white);
+  final fotos = List<String?>.filled(_fotosRequeridas, null);
 
-  final _firma = SignatureController(
-    penStrokeWidth: 3,
-    penColor: Colors.black,
-    exportBackgroundColor: Colors.white,
-  );
-  final List<String?> _fotos = List.filled(_fotosRequeridas, null);
+  int get tomadas => fotos.whereType<String>().length;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _cargarTexto());
+  Future<void> cargarTexto() async {
+    errorTexto = null;
+    notifyListeners();
+    try {
+      final (_, t) = await servicio.textoAutorizacion(plantaId, trabajador.personalId);
+      texto = t;
+    } catch (_) {
+      errorTexto = 'No se pudo cargar la autorización. Revisa tu conexión.';
+    }
+    _avisar();
+  }
+
+  void ponerFoto(int i, String ruta) {
+    fotos[i] = ruta;
+    _avisar();
+  }
+
+  /// true si se guardó.
+  Future<bool> enviar(Future<void> Function() tarea) async {
+    enviando = true;
+    error = null;
+    _avisar();
+    try {
+      await tarea();
+      return true;
+    } on ApiException catch (e) {
+      error = e.message;
+    } catch (_) {
+      error = 'No se pudo enviar. Revisa tu conexión e intenta de nuevo; los datos siguen aquí.';
+    } finally {
+      enviando = false;
+      _avisar();
+    }
+    return false;
+  }
+
+  bool _cerrado = false;
+  void _avisar() {
+    if (!_cerrado) notifyListeners();
   }
 
   @override
   void dispose() {
-    _firma.dispose();
+    _cerrado = true;
+    firma.dispose();
     super.dispose();
   }
+}
 
-  Future<void> _cargarTexto() async {
-    try {
-      final (_, texto) = await AppState.of(context).biometriaService.textoAutorizacion(widget.plantaId, widget.trabajador.personalId);
-      if (mounted) setState(() => _texto = texto);
-    } catch (e) {
-      if (mounted) setState(() => _errorTexto = 'No se pudo cargar la autorización. Revisa tu conexión.');
-    }
-  }
-
-  Future<void> _tomarFoto(int i) async {
-    final ruta = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => CapturaRostroScreen(titulo: 'Foto ${i + 1} de $_fotosRequeridas', nombre: widget.trabajador.nombre),
-      ),
-    );
-    if (ruta != null && mounted) setState(() => _fotos[i] = ruta);
-  }
-
-  Future<void> _noAutoriza() async {
-    final observacion = TextEditingController();
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('El trabajador no autoriza'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Se registrará su decisión. Su asistencia se seguirá tomando con foto, pero sin verificación facial.'),
-            const SizedBox(height: 12),
-            TextField(
-              controller: observacion,
-              maxLength: 500,
-              decoration: const InputDecoration(labelText: 'Observación (opcional)'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Registrar')),
-        ],
-      ),
-    );
-    if (confirmar != true || !mounted) return;
-    await _enviar(() => AppState.of(context).biometriaService.registrarNoAutoriza(
-          widget.plantaId,
-          widget.trabajador.personalId,
-          observacion.text.trim().isEmpty ? null : observacion.text.trim(),
-        ));
-  }
-
-  Future<void> _registrar() async {
-    final firma = await _firma.toPngBytes();
-    if (firma == null || !mounted) return;
-    await _enviar(() => AppState.of(context).biometriaService.registrar(
-          plantaId: widget.plantaId,
-          personalId: widget.trabajador.personalId,
-          firmaPng: firma,
-          fotos: _fotos.whereType<String>().toList(),
-        ));
-  }
-
-  Future<void> _enviar(Future<void> Function() tarea) async {
-    setState(() => _enviando = true);
-    try {
-      await tarea();
-      if (mounted) Navigator.of(context).pop(true);
-    } on ApiException catch (e) {
-      _error(e.message);
-    } catch (_) {
-      _error('No se pudo enviar. Revisa tu conexión e intenta de nuevo; los datos siguen en pantalla.');
-    } finally {
-      if (mounted) setState(() => _enviando = false);
-    }
-  }
-
-  void _error(String mensaje) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensaje), backgroundColor: AppColors.primary));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundWarm,
-      appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.white,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Registro facial', style: GoogleFonts.montserrat(fontSize: 17, fontWeight: FontWeight.w700)),
-            Text(widget.trabajador.nombre, style: GoogleFonts.inter(fontSize: 12, color: Colors.white70)),
-          ],
-        ),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _Pasos(actual: _paso.index),
+Widget _pasos(int actual) => Padding(
+      padding: const EdgeInsets.only(bottom: AppTokens.s16),
+      child: Row(
+        children: [
+          for (var i = 0; i < 3; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
             Expanded(
-              child: switch (_paso) {
-                _Paso.autorizacion => _buildAutorizacion(),
-                _Paso.firma => _buildFirma(),
-                _Paso.fotos => _buildFotos(),
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAutorizacion() {
-    if (_errorTexto != null) {
-      return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(_errorTexto!, style: GoogleFonts.inter(color: AppColors.grayBrown)),
-          TextButton(onPressed: () { setState(() => _errorTexto = null); _cargarTexto(); }, child: const Text('Reintentar')),
-        ]),
-      );
-    }
-    if (_texto == null) return const Center(child: CircularProgressIndicator(color: AppColors.primary));
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(14)),
-              child: Text(_texto!, style: GoogleFonts.inter(fontSize: 14, height: 1.5, color: AppColors.darkBrown)),
-            ),
-          ),
-        ),
-        _Acciones(
-          secundaria: ('No autoriza', _enviando ? null : _noAutoriza),
-          principal: ('Autoriza y firma', _enviando ? null : () => setState(() => _paso = _Paso.firma)),
-          cargando: _enviando,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFirma() {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-          child: Text('Pídele al trabajador que firme con el dedo dentro del recuadro.',
-              style: GoogleFonts.inter(fontSize: 14, color: AppColors.darkBrown)),
-        ),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Signature(controller: _firma, backgroundColor: Colors.white),
-            ),
-          ),
-        ),
-        TextButton.icon(
-          onPressed: () => _firma.clear(),
-          icon: const Icon(Icons.refresh),
-          label: const Text('Borrar firma'),
-        ),
-        ValueListenableBuilder(
-          valueListenable: _firma,
-          builder: (_, __, ___) => _Acciones(
-            secundaria: ('Atrás', () => setState(() => _paso = _Paso.autorizacion)),
-            principal: ('Continuar', _firma.isEmpty ? null : () => setState(() => _paso = _Paso.fotos)),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFotos() {
-    final tomadas = _fotos.whereType<String>().length;
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-          child: Text(
-            'Toma $_fotosRequeridas fotos del rostro, de frente y con buena luz. Varía un poco la distancia entre una y otra.',
-            style: GoogleFonts.inter(fontSize: 14, color: AppColors.darkBrown),
-          ),
-        ),
-        Expanded(
-          child: GridView.count(
-            crossAxisCount: 3,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.75,
-            children: [
-              for (var i = 0; i < _fotosRequeridas; i++)
-                GestureDetector(
-                  onTap: _enviando ? null : () => _tomarFoto(i),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.beige, width: 2),
-                      image: _fotos[i] != null
-                          ? DecorationImage(image: FileImage(File(_fotos[i]!)), fit: BoxFit.cover)
-                          : null,
-                    ),
-                    child: _fotos[i] == null
-                        ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            const Icon(Icons.add_a_photo_outlined, color: AppColors.grayBrown),
-                            const SizedBox(height: 6),
-                            Text('Foto ${i + 1}', style: GoogleFonts.inter(fontSize: 12, color: AppColors.grayBrown)),
-                          ])
-                        : const Align(
-                            alignment: Alignment.topRight,
-                            child: Padding(
-                              padding: EdgeInsets.all(4),
-                              child: Icon(Icons.check_circle, color: AppColors.green),
-                            ),
-                          ),
+              child: Builder(
+                builder: (c) => AnimatedContainer(
+                  duration: AppTokens.media,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: i <= actual ? Theme.of(c).colorScheme.primary : AppColors.borde,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-            ],
-          ),
-        ),
-        _Acciones(
-          secundaria: ('Atrás', _enviando ? null : () => setState(() => _paso = _Paso.firma)),
-          principal: ('Guardar registro', tomadas >= _fotosMinimas && !_enviando ? _registrar : null),
-          cargando: _enviando,
-        ),
-      ],
-    );
-  }
-}
-
-class _Pasos extends StatelessWidget {
-  final int actual;
-  const _Pasos({required this.actual});
-
-  @override
-  Widget build(BuildContext context) {
-    const nombres = ['Autorización', 'Firma', 'Fotos'];
-    return Container(
-      color: AppColors.white,
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-      child: Row(
-        children: [
-          for (var i = 0; i < nombres.length; i++) ...[
-            CircleAvatar(
-              radius: 12,
-              backgroundColor: i <= actual ? AppColors.primary : AppColors.beige,
-              child: i < actual
-                  ? const Icon(Icons.check, size: 14, color: Colors.white)
-                  : Text('${i + 1}', style: TextStyle(fontSize: 12, color: i == actual ? Colors.white : AppColors.grayBrown)),
+              ),
             ),
-            const SizedBox(width: 6),
-            Text(nombres[i], style: GoogleFonts.inter(fontSize: 12, fontWeight: i == actual ? FontWeight.w700 : FontWeight.w400,
-                color: i <= actual ? AppColors.darkBrown : AppColors.grayBrown)),
-            if (i < nombres.length - 1) const Expanded(child: Divider(indent: 8, endIndent: 8)),
           ],
         ],
       ),
     );
-  }
-}
 
-class _Acciones extends StatelessWidget {
-  final (String, VoidCallback?) secundaria;
-  final (String, VoidCallback?) principal;
-  final bool cargando;
+Widget _atras(ValueNotifier<int> pagina, int a) => IconButton(
+      tooltip: 'Atrás',
+      icon: const Icon(Icons.arrow_back_rounded, color: AppColors.marino),
+      onPressed: () => pagina.value = a,
+    );
 
-  const _Acciones({required this.secundaria, required this.principal, this.cargando = false});
+Widget _errorEnvio(_Registro r) => ListenableBuilder(
+      listenable: r,
+      builder: (_, _) => r.error == null
+          ? const SizedBox.shrink()
+          : Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: AppTokens.s12),
+              padding: const EdgeInsets.all(AppTokens.s12),
+              decoration: BoxDecoration(color: AppColors.errorFondo, borderRadius: BorderRadius.circular(AppTokens.r8)),
+              child: Text(r.error!, style: AppTextStyles.etiqueta.copyWith(color: AppColors.error)),
+            ),
+    );
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Row(
+// ── Página 1: autorización ──
+
+WoltModalSheetPage _paginaAutorizacion(BuildContext ctx, _Registro r, ValueNotifier<int> pagina) {
+  return paginaHoja(
+    ctx,
+    titulo: 'Registro facial',
+    cuerpo: ListenableBuilder(
+      listenable: r,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: secundaria.$2,
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-              child: Text(secundaria.$1),
+          _pasos(0),
+          Text(r.trabajador.nombre, style: AppTextStyles.subtitulo),
+          const SizedBox(height: AppTokens.s4),
+          Text('Lee la autorización con el trabajador antes de que firme.', style: AppTextStyles.etiqueta),
+          const SizedBox(height: AppTokens.s16),
+          if (r.errorTexto != null)
+            Row(children: [
+              Expanded(child: Text(r.errorTexto!, style: AppTextStyles.cuerpo.copyWith(color: AppColors.error))),
+              TextButton(onPressed: r.cargarTexto, child: const Text('Reintentar')),
+            ])
+          else if (r.texto == null)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppTokens.s32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(AppTokens.s16),
+              decoration: BoxDecoration(color: AppColors.fondo, borderRadius: BorderRadius.circular(AppTokens.r12)),
+              child: Text(r.texto!, style: AppTextStyles.cuerpo.copyWith(height: 1.55)),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ElevatedButton(
-              onPressed: principal.$2,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(50),
-              ),
-              child: cargando
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : Text(principal.$1),
-            ),
-          ),
+          _errorEnvio(r),
         ],
       ),
+    ),
+    acciones: [
+      ListenableBuilder(
+        listenable: r,
+        builder: (c, _) => OutlinedButton(
+          onPressed: r.enviando ? null : () => _noAutoriza(c, r),
+          child: const Text('No autoriza'),
+        ),
+      ),
+      ListenableBuilder(
+        listenable: r,
+        builder: (_, _) => ElevatedButton(
+          onPressed: r.texto == null || r.enviando ? null : () => pagina.value = 1,
+          child: const Text('Autoriza y firma'),
+        ),
+      ),
+    ],
+  );
+}
+
+Future<void> _noAutoriza(BuildContext context, _Registro r) async {
+  final observacion = TextEditingController();
+  final ok = await mostrarHoja<bool>(
+    context,
+    titulo: 'El trabajador no autoriza',
+    cuerpo: (_) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Se registrará su decisión. Su asistencia se seguirá tomando con foto, pero sin verificación facial.',
+          style: AppTextStyles.cuerpo.copyWith(color: AppColors.textoSecundario),
+        ),
+        const SizedBox(height: AppTokens.s16),
+        CampoTexto(etiqueta: 'Observación (opcional)', controller: observacion, maxLineas: 3),
+      ],
+    ),
+    acciones: [
+      Builder(builder: (c) => OutlinedButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancelar'))),
+      Builder(builder: (c) => ElevatedButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Registrar'))),
+    ],
+  );
+  final texto = observacion.text.trim();
+  observacion.dispose();
+  if (ok != true || !context.mounted) return;
+  final guardado = await r.enviar(
+      () => r.servicio.registrarNoAutoriza(r.plantaId, r.trabajador.personalId, texto.isEmpty ? null : texto));
+  if (guardado && context.mounted) Navigator.of(context).pop(true);
+}
+
+// ── Página 2: firma ──
+
+SliverWoltModalSheetPage _paginaFirma(BuildContext ctx, _Registro r, ValueNotifier<int> pagina) {
+  // Sin desplazamiento ni arrastre: el trazo de la firma no debe mover la hoja
+  return NonScrollingWoltModalSheetPage(
+    backgroundColor: AppColors.superficie,
+    enableDrag: false,
+    hasTopBarLayer: true,
+    leadingNavBarWidget: _atras(pagina, 0),
+    topBarTitle: Text('Firma', style: AppTextStyles.subtitulo),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(AppTokens.s20, AppTokens.s4, AppTokens.s20, AppTokens.s20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _pasos(1),
+          Text('Pídele al trabajador que firme con el dedo dentro del recuadro.', style: AppTextStyles.cuerpo),
+          const SizedBox(height: AppTokens.s12),
+          Container(
+            height: 240,
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.borde),
+              borderRadius: BorderRadius.circular(AppTokens.r12),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Signature(controller: r.firma, backgroundColor: Colors.white),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: r.firma.clear,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Borrar firma'),
+            ),
+          ),
+          const SizedBox(height: AppTokens.s8),
+          Row(children: [
+            Expanded(child: OutlinedButton(onPressed: () => pagina.value = 0, child: const Text('Atrás'))),
+            const SizedBox(width: AppTokens.s12),
+            Expanded(
+              child: ValueListenableBuilder(
+                valueListenable: r.firma,
+                builder: (_, _, _) => ElevatedButton(
+                  onPressed: r.firma.isEmpty ? null : () => pagina.value = 2,
+                  child: const Text('Continuar'),
+                ),
+              ),
+            ),
+          ]),
+        ],
+      ),
+    ),
+  );
+}
+
+// ── Página 3: fotos ──
+
+WoltModalSheetPage _paginaFotos(BuildContext ctx, _Registro r, ValueNotifier<int> pagina) {
+  Future<void> tomar(BuildContext c, int i) async {
+    final ruta = await Navigator.of(c).push<String>(
+      rutaApp(CapturaRostroScreen(titulo: 'Foto ${i + 1} de $_fotosRequeridas', nombre: r.trabajador.nombre)),
     );
+    if (ruta != null) r.ponerFoto(i, ruta);
   }
+
+  Future<void> guardar(BuildContext c) async {
+    final png = await r.firma.toPngBytes();
+    if (png == null) return;
+    final ok = await r.enviar(() => r.servicio.registrar(
+          plantaId: r.plantaId,
+          personalId: r.trabajador.personalId,
+          firmaPng: png,
+          fotos: r.fotos.whereType<String>().toList(),
+        ));
+    if (ok && c.mounted) Navigator.of(c).pop(true);
+  }
+
+  return paginaHoja(
+    ctx,
+    titulo: 'Fotos del rostro',
+    atras: _atras(pagina, 1),
+    cerrable: false,
+    cuerpo: ListenableBuilder(
+      listenable: r,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _pasos(2),
+          Text(
+            'Toma $_fotosRequeridas fotos del rostro, de frente y con buena luz. Varía un poco la distancia entre una y otra.',
+            style: AppTextStyles.cuerpo,
+          ),
+          const SizedBox(height: AppTokens.s16),
+          Row(
+            children: [
+              for (var i = 0; i < _fotosRequeridas; i++) ...[
+                if (i > 0) const SizedBox(width: AppTokens.s8),
+                Expanded(
+                  child: AspectRatio(
+                    aspectRatio: 0.78,
+                    child: Material(
+                      color: AppColors.fondo,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTokens.r12),
+                        side: BorderSide(color: r.fotos[i] != null ? AppColors.dentro : AppColors.borde),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: r.enviando ? null : () => tomar(context, i),
+                        child: AnimatedSwitcher(
+                          duration: AppTokens.media,
+                          child: r.fotos[i] == null
+                              ? Column(
+                                  key: const ValueKey('vacia'),
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.add_a_photo_outlined, color: AppColors.textoSecundario),
+                                    const SizedBox(height: 6),
+                                    Text('Foto ${i + 1}', style: AppTextStyles.etiqueta),
+                                  ],
+                                )
+                              : Stack(key: ValueKey(r.fotos[i]), fit: StackFit.expand, children: [
+                                  Image.file(File(r.fotos[i]!), fit: BoxFit.cover),
+                                  const Align(
+                                    alignment: Alignment.topRight,
+                                    child: Padding(
+                                      padding: EdgeInsets.all(4),
+                                      child: Icon(Icons.check_circle_rounded, color: AppColors.dentro),
+                                    ),
+                                  ),
+                                ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: AppTokens.s8),
+          Text('${r.tomadas} de $_fotosRequeridas', style: AppTextStyles.etiqueta),
+          _errorEnvio(r),
+        ],
+      ),
+    ),
+    acciones: [
+      ListenableBuilder(
+        listenable: r,
+        builder: (_, _) =>
+            OutlinedButton(onPressed: r.enviando ? null : () => pagina.value = 1, child: const Text('Atrás')),
+      ),
+      ListenableBuilder(
+        listenable: r,
+        builder: (c, _) => BotonPrincipal(
+          texto: 'Guardar registro',
+          cargando: r.enviando,
+          alPresionar: r.tomadas >= _fotosRequeridas ? () => guardar(c) : null,
+        ),
+      ),
+    ],
+  );
 }

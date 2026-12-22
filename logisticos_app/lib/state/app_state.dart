@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import '../models/encargada.dart';
+import '../models/marca.dart';
+import '../features/planta/marcaciones_en_curso.dart';
+import '../services/marca_service.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../services/asistencia_service.dart';
 import '../services/biometria_service.dart';
 import '../services/cola_marcaciones.dart';
-import '../services/notification_service.dart';
 import '../features/auth/screens/login_screen.dart';
-import '../features/plantas/mis_plantas_screen.dart';
 import '../services/ubicacion_service.dart';
 
 class AppState extends InheritedNotifier<AppStateController> {
@@ -22,6 +24,10 @@ class AppState extends InheritedNotifier<AppStateController> {
     assert(state != null, 'AppState not found in widget tree');
     return state!.notifier!;
   }
+
+  /// Igual que [of], pero null si no hay AppState (p. ej. en pruebas de un widget suelto).
+  static AppStateController? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppState>()?.notifier;
 }
 
 class AppStateController extends ChangeNotifier {
@@ -30,9 +36,16 @@ class AppStateController extends ChangeNotifier {
 
   late final AuthService authService;
   late final AsistenciaService asistenciaService;
-  late final BiometriaService biometriaService;
+  late BiometriaService biometriaService; // reemplazable en pruebas
   late final ColaMarcaciones cola;
-  late final NotificationService notificationService;
+  late final MarcaService marcaService;
+
+  /// Envíos de marcaciones en curso: viven más que la pantalla de la planta.
+  final marcaciones = MarcacionesEnCurso();
+
+  /// Marca del panel (nombre, color y logo). Arranca con la guardada en el teléfono.
+  Marca _marca = Marca.defecto;
+  Marca get marca => _marca;
 
   /// GPS del celular. Se puede reemplazar en las pruebas.
   UbicacionService ubicacionService = UbicacionService();
@@ -47,21 +60,29 @@ class AppStateController extends ChangeNotifier {
     asistenciaService = AsistenciaService(_api);
     biometriaService = BiometriaService(_api);
     cola = ColaMarcaciones(asistenciaService);
-
-    notificationService = NotificationService(
-      navigatorKey: this.navigatorKey,
-      onTokenReceived: _registrarTokenFcm,
-      onNavigateToNoticias: _irAPlantas,
-    );
+    marcaService = MarcaService(_api);
 
     _api.onUnauthorized = _sesionExpirada;
+  }
+
+  /// Aplica la marca guardada y la actualiza desde el servidor sin hacer esperar el arranque.
+  Future<void> cargarMarca() async {
+    final g = await marcaService.guardada();
+    if (g != _marca) {
+      _marca = g;
+      notifyListeners();
+    }
+    unawaited(marcaService.actualizar(_marca).then((nueva) {
+      if (nueva == null) return;
+      _marca = nueva;
+      notifyListeners();
+    }));
   }
 
   /// Sesión iniciada (login o restaurada): arranca la cola de envíos pendientes.
   void iniciarSesion(Encargada encargada) {
     _encargada = encargada;
     cola.iniciar();
-    notificationService.init();
     notifyListeners();
   }
 
@@ -72,27 +93,11 @@ class AppStateController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _irAPlantas() {
-    navigatorKey.currentState?.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MisPlantasScreen()),
-      (_) => false,
-    );
-  }
-
   void _sesionExpirada() {
     cerrarSesion();
     navigatorKey.currentState?.pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
       (_) => false,
     );
-  }
-
-  Future<void> _registrarTokenFcm(String fcmToken, String plataforma) async {
-    if (_encargada == null) return;
-    try {
-      await _api.post('/device-tokens', {'fcmToken': fcmToken, 'plataforma': plataforma});
-    } catch (e) {
-      debugPrint('Registro de token FCM: $e');
-    }
   }
 }

@@ -6,6 +6,7 @@ import '../models/encargada.dart';
 class AuthService {
   static const _keyToken = 'auth_token';
   static const _keySesion = 'auth_encargada';
+  static const _keyUltimoCorreo = 'ultimo_correo';
 
   final ApiClient _api;
   AuthService(this._api);
@@ -24,8 +25,12 @@ class AuthService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyToken, token);
     await prefs.setString(_keySesion, jsonEncode(encargada.toJson()));
+    await prefs.setString(_keyUltimoCorreo, email);
     return encargada;
   }
+
+  /// Último correo con el que se entró (se conserva al cerrar sesión).
+  Future<String?> ultimoCorreo() async => (await SharedPreferences.getInstance()).getString(_keyUltimoCorreo);
 
   Future<void> cambiarPassword(String actual, String nueva) async {
     await _api.put('/cuenta/password', {

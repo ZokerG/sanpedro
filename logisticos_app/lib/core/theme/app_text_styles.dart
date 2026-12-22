@@ -2,44 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
+/// Barlow Condensed para títulos y números grandes (como el logo); Inter para el resto.
 class AppTextStyles {
   AppTextStyles._();
 
-  // Montserrat Bold — headings
-  static TextStyle montserrat({
-    double size = 16,
-    FontWeight weight = FontWeight.w700,
-    Color color = AppColors.darkBrown,
-  }) =>
-      GoogleFonts.montserrat(fontSize: size, fontWeight: weight, color: color);
+  static TextStyle get titulo => GoogleFonts.barlowCondensed(
+      fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.marino, height: 1.1, letterSpacing: 0.2);
 
-  // Inter — body
-  static TextStyle inter({
-    double size = 14,
-    FontWeight weight = FontWeight.w400,
-    Color color = AppColors.darkBrown,
-  }) =>
-      GoogleFonts.inter(fontSize: size, fontWeight: weight, color: color);
+  static TextStyle get subtitulo =>
+      GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.marino);
 
-  // Shortcuts
-  static TextStyle get headingLarge =>
-      montserrat(size: 22, color: AppColors.white);
+  static TextStyle get cuerpo =>
+      GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.marino, height: 1.45);
 
-  static TextStyle get headingMedium =>
-      montserrat(size: 18, color: AppColors.darkBrown);
+  static TextStyle get etiqueta =>
+      GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textoSecundario);
 
-  static TextStyle get headingSmall =>
-      montserrat(size: 14, color: AppColors.darkBrown);
-
-  static TextStyle get bodyMedium =>
-      inter(size: 14, color: AppColors.darkBrown);
-
-  static TextStyle get bodySmall =>
-      inter(size: 12, color: AppColors.grayBrown);
-
-  static TextStyle get labelGold =>
-      inter(size: 11, weight: FontWeight.w600, color: AppColors.gold);
-
-  static TextStyle get amountLarge =>
-      montserrat(size: 28, color: AppColors.gold);
+  static TextStyle get numero => GoogleFonts.barlowCondensed(
+      fontSize: 32, fontWeight: FontWeight.w700, color: AppColors.marino, fontFeatures: const [FontFeature.tabularFigures()]);
 }

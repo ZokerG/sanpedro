@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/widgets/boton_principal.dart';
+import '../../core/widgets/campo_texto.dart';
+import '../../core/widgets/hoja.dart';
 import '../../models/motivo_ausencia.dart';
 
 /// Hoja para registrar que un trabajador no vino: el motivo y, con "Otro", el texto (máximo 100).
@@ -10,14 +15,10 @@ class AusenciaSheet extends StatefulWidget {
 
   /// Devuelve el motivo y el detalle, o null si la encargada canceló.
   static Future<(MotivoAusencia, String?)?> show(BuildContext context, String nombre) {
-    return showModalBottomSheet<(MotivoAusencia, String?)>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => AusenciaSheet(nombre: nombre),
+    return mostrarHoja<(MotivoAusencia, String?)>(
+      context,
+      titulo: '$nombre no vino',
+      cuerpo: (_) => AusenciaSheet(nombre: nombre),
     );
   }
 
@@ -35,83 +36,66 @@ class _AusenciaSheetState extends State<AusenciaSheet> {
     super.dispose();
   }
 
-  bool get _valido =>
-      _motivo != null && (_motivo != MotivoAusencia.otro || _detalle.text.trim().isNotEmpty);
+  bool get _valido => _motivo != null && (_motivo != MotivoAusencia.otro || _detalle.text.trim().isNotEmpty);
 
   @override
   Widget build(BuildContext context) {
+    final acento = Theme.of(context).colorScheme.primary;
     final esOtro = _motivo == MotivoAusencia.otro;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${widget.nombre} no vino',
-                style: GoogleFonts.montserrat(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.darkBrown,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('¿Cuál fue el motivo?', style: AppTextStyles.etiqueta),
+        const SizedBox(height: AppTokens.s12),
+        Wrap(
+          spacing: AppTokens.s8,
+          runSpacing: AppTokens.s8,
+          children: [
+            for (final m in MotivoAusencia.values)
+              ChoiceChip(
+                label: Text(m.etiqueta),
+                selected: _motivo == m,
+                onSelected: (_) => setState(() => _motivo = m),
+                showCheckmark: false,
+                labelStyle: AppTextStyles.cuerpo.copyWith(
+                  color: _motivo == m ? Colors.white : AppColors.marino,
+                  fontWeight: FontWeight.w500,
                 ),
+                selectedColor: acento,
+                backgroundColor: AppColors.superficie,
+                side: BorderSide(color: _motivo == m ? acento : AppColors.borde),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.r20)),
               ),
-              const SizedBox(height: 4),
-              Text(
-                '¿Cuál fue el motivo?',
-                style: GoogleFonts.inter(fontSize: 13, color: AppColors.grayBrown),
-              ),
-              const SizedBox(height: 8),
-              RadioGroup<MotivoAusencia>(
-                groupValue: _motivo,
-                onChanged: (m) => setState(() => _motivo = m),
-                child: Column(
-                  children: [
-                    for (final m in MotivoAusencia.values)
-                      RadioListTile<MotivoAusencia>(
-                        value: m,
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(m.etiqueta, style: GoogleFonts.inter(fontSize: 14)),
-                      ),
-                  ],
-                ),
-              ),
-              if (_motivo != null) ...[
-                const SizedBox(height: 6),
-                TextField(
-                  controller: _detalle,
-                  maxLength: MotivoAusencia.maxDetalle,
-                  maxLines: 2,
-                  minLines: 1,
-                  autofocus: esOtro,
-                  textCapitalization: TextCapitalization.sentences,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: esOtro ? 'Escribe el motivo' : 'Observación (opcional)',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ],
+        ),
+        AnimatedSize(
+          duration: AppTokens.media,
+          curve: Curves.easeOutCubic,
+          child: _motivo == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: AppTokens.s16),
+                  child: CampoTexto(
+                    etiqueta: esOtro ? 'Escribe el motivo' : 'Observación (opcional)',
+                    controller: _detalle,
+                    maxLineas: 2,
+                    alCambiar: (_) => setState(() {}),
+                    maxLongitud: MotivoAusencia.maxDetalle,
                   ),
                 ),
-              ],
-              const SizedBox(height: 8),
-              ElevatedButton(
-                onPressed: _valido
-                    ? () => Navigator.of(context).pop((_motivo!, _detalle.text.trim().isEmpty ? null : _detalle.text.trim()))
-                    : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-                child: const Text('Registrar ausencia'),
-              ),
-            ],
-          ),
         ),
-      ),
+        const SizedBox(height: AppTokens.s20),
+        BotonPrincipal(
+          texto: 'Registrar ausencia',
+          alPresionar: _valido
+              ? () {
+                  final d = _detalle.text.trim();
+                  Navigator.of(context).pop((_motivo!, d.isEmpty ? null : d));
+                }
+              : null,
+        ),
+      ],
     );
   }
 }

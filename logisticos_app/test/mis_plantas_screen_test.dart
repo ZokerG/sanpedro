@@ -76,6 +76,22 @@ void main() {
     expect(find.text('Planta Sur'), findsOneWidget);
   });
 
+  testWidgets('cada planta muestra sus trabajadores y cuántos están en turno', (tester) async {
+    await _abrir(tester, [_planta(1, 'Planta Norte'), _planta(2, 'Planta Sur')]);
+    expect(find.text('3 trabajadores'), findsNWidgets(2));
+    expect(find.text('1 en turno'), findsNWidgets(2));
+  });
+
+  testWidgets('cerrar sesión pide confirmación en una hoja', (tester) async {
+    await _abrir(tester, [_planta(1, 'Planta Norte'), _planta(2, 'Planta Sur')]);
+    await tester.tap(find.byTooltip('Cerrar sesión'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Cerrar sesión?'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MisPlantasScreen), findsOneWidget);
+  });
+
   testWidgets('sin plantas muestra el aviso', (tester) async {
     await _abrir(tester, []);
     expect(find.text('No tienes plantas asignadas. Contacta al administrador.'), findsOneWidget);

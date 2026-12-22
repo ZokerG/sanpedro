@@ -1,8 +1,9 @@
+import 'dart:typed_data';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class ApiClient {
-  static const String baseUrl = 'http://192.168.1.6:8080/api';
+  static const String baseUrl = 'https://api.alphaoilsas.com/api';
 
   final http.Client _client;
   String? _token;
@@ -70,6 +71,15 @@ class ApiClient {
       headers: _headers,
     );
     return _handle(response);
+  }
+
+  /// Contenido binario (p. ej. una imagen). Lanza ApiException si la respuesta no es 2xx.
+  Future<Uint8List> getBytes(String path) async {
+    final response = await _client.get(Uri.parse('$baseUrl$path'), headers: _headers);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(response.statusCode, 'Error ${response.statusCode}');
+    }
+    return response.bodyBytes;
   }
 
   Future<Map<String, dynamic>> postMultipart(
